@@ -13,19 +13,6 @@
     <string name="feature_allow_screenshot_desc">移除抖音窗口的 FLAG_SECURE 限制，受保护页面也能正常截屏和录屏。</string>
     <string name="feature_unlock_download_title">解除下载限制（全部：AI视频 / 限制作品 / 下载侧蓝V / 企业号 / 知名人士）</string>
     <string name="feature_unlock_download_desc">一个开关解锁全部下载限制：AI 生成视频、作者关闭下载、只给链接的受限作品，以及蓝V / 企业号 / 知名人士账号的作品。</string>
-    <string name="feature_feed_monitor_title">推流分析采集</string>
-    <string name="feature_feed_monitor_desc">抓取抖音推荐流接口（/aweme/v1/feed/）的请求参数与返回作品列表，并在“推流分析”界面展示。</string>
-    <string name="open_feed_monitor">进入推流分析</string>
-    <string name="feed_monitor_title">推流分析</string>
-    <string name="back">返回</string>
-    <string name="refresh">刷新</string>
-    <string name="clear">清空</string>
-    <string name="feed_monitor_empty">还没有采集到推荐流请求。
-打开抖音刷几次推荐流，再回来点“刷新”。</string>
-    <string name="feed_monitor_summary">共 %1$d 次请求 · %2$d 个作品 · %3$d 个广告</string>
-    <string name="feed_monitor_hint">每张卡片对应一次 /aweme/v1/feed/ 响应：请求参数、状态、cursor、impr_id，以及返回的作品（类型、广告/AIGC 标记、作者、文案、时长、推荐理由）。</string>
-    <string name="feed_monitor_pull">%1$s · %2$d 个作品</string>
-    <string name="feed_monitor_tag_ad">广告</string>
     <string name="info_title">关于</string>
     <string name="info_target">目标应用：抖音 %1$s (%2$d)</string>
     <string name="info_module_version">模块版本：%1$s</string>

@@ -29,7 +29,6 @@ class ConfigProvider : ContentProvider() {
                     putBoolean(KEY_BLOCK_SPLASH, snap.blockSplash)
                     putBoolean(KEY_ALLOW_SCREENSHOT, snap.allowScreenshot)
                     putBoolean(KEY_UNLOCK_DOWNLOAD, snap.unlockDownload)
-                    putBoolean(KEY_FEED_MONITOR, snap.feedMonitor)
                 }
             }
 
@@ -58,35 +57,7 @@ class ConfigProvider : ContentProvider() {
                     if (b.containsKey(KEY_UNLOCK_DOWNLOAD)) {
                         ModuleConfig.setFlag(ctx, KEY_UNLOCK_DOWNLOAD, b.getBoolean(KEY_UNLOCK_DOWNLOAD))
                     }
-                    if (b.containsKey(KEY_FEED_MONITOR)) {
-                        ModuleConfig.setFlag(ctx, KEY_FEED_MONITOR, b.getBoolean(KEY_FEED_MONITOR))
-                    }
                 }
-                Bundle().apply { putBoolean(KEY_OK, true) }
-            }
-
-            METHOD_PUSH_FEED -> {
-                val ctx = context ?: return null
-                // 仅接受抖音进程（Xposed 侧）上报的推流采集记录。
-                val caller = callingPackage
-                if (caller != null && caller != FEED_SOURCE_PACKAGE) {
-                    return Bundle().apply { putBoolean(KEY_OK, false) }
-                }
-                val record = extras?.getString(EXTRA_FEED_RECORD)
-                val ok = record != null && FeedMonitorStore.add(ctx, record)
-                Bundle().apply { putBoolean(KEY_OK, ok) }
-            }
-
-            METHOD_GET_FEED -> {
-                val ctx = context ?: return null
-                Bundle().apply {
-                    putStringArrayList(EXTRA_FEED_RECORDS, ArrayList(FeedMonitorStore.list(ctx)))
-                }
-            }
-
-            METHOD_CLEAR_FEED -> {
-                val ctx = context ?: return null
-                FeedMonitorStore.clear(ctx)
                 Bundle().apply { putBoolean(KEY_OK, true) }
             }
 
@@ -124,13 +95,6 @@ class ConfigProvider : ContentProvider() {
         const val KEY_BLOCK_SPLASH = ModuleConfig.KEY_BLOCK_SPLASH
         const val KEY_ALLOW_SCREENSHOT = ModuleConfig.KEY_ALLOW_SCREENSHOT
         const val KEY_UNLOCK_DOWNLOAD = ModuleConfig.KEY_UNLOCK_DOWNLOAD
-        const val KEY_FEED_MONITOR = ModuleConfig.KEY_FEED_MONITOR
-        const val METHOD_PUSH_FEED = "pushFeedRecord"
-        const val METHOD_GET_FEED = "getFeedRecords"
-        const val METHOD_CLEAR_FEED = "clearFeedRecords"
-        const val EXTRA_FEED_RECORD = "record"
-        const val EXTRA_FEED_RECORDS = "records"
-        const val FEED_SOURCE_PACKAGE = "com.ss.android.ugc.aweme"
         const val KEY_OK = "ok"
     }
 }

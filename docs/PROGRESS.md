@@ -45,6 +45,11 @@ Updated: 2026-12-20
 
 - [x] Feed monitor fix pass: response body read via `getBody()` (was wrong `body()`), accept `/aweme/v1/feed` and `/aweme/v2/feed` plus any `/aweme/.../feed`, added NetX `PartnerInterceptor.intercept` hook and diagnostic logs for unmatched feed URLs / unreadable bodies. Build + 4/4 tests pass.
 
+## Round 10 (2026-12-21)
+
+- [x] Removed feed monitor feature (FeedMonitorHook, FeedMonitorActivity, FeedMonitorStore, ConfigProvider feed endpoints, `enable_feed_monitor` switch, strings, manifest activity) per user request.
+- [x] Added `docs/VIRAL_GUIDE.md` (10k+ views playbook and avoiding recommendation throttling), cleaned READMEs and docs references, linked from READMEs. Build + tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

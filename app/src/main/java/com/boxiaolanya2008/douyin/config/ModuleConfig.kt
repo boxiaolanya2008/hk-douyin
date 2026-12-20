@@ -24,7 +24,6 @@ object ModuleConfig {
 
     /** 解除下载限制（一次性解锁全部：AI 视频、作者关闭下载、仅复制链接、蓝V/企业号/知名人士、普通作者）。 */
     const val KEY_UNLOCK_DOWNLOAD = "enable_unlock_download"
-    const val KEY_FEED_MONITOR = "enable_feed_monitor"
 
     /** 对外暴露的配置快照，字段名与 Bundle key 保持一致。 */
     data class Snapshot(
@@ -34,7 +33,6 @@ object ModuleConfig {
         val blockSplash: Boolean,
         val allowScreenshot: Boolean,
         val unlockDownload: Boolean,
-        val feedMonitor: Boolean,
     )
 
     /** 默认全部开启。 */
@@ -45,7 +43,6 @@ object ModuleConfig {
         blockSplash = true,
         allowScreenshot = true,
         unlockDownload = true,
-        feedMonitor = true,
     )
 
     fun prefs(context: Context): SharedPreferences =
@@ -60,7 +57,6 @@ object ModuleConfig {
             blockSplash = p.getBoolean(KEY_BLOCK_SPLASH, DEFAULTS.blockSplash),
             allowScreenshot = p.getBoolean(KEY_ALLOW_SCREENSHOT, DEFAULTS.allowScreenshot),
             unlockDownload = p.getBoolean(KEY_UNLOCK_DOWNLOAD, DEFAULTS.unlockDownload),
-            feedMonitor = p.getBoolean(KEY_FEED_MONITOR, DEFAULTS.feedMonitor),
         )
     }
 

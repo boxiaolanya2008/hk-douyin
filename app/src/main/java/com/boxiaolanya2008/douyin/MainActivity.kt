@@ -1,6 +1,5 @@
 package com.boxiaolanya2008.douyin
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -66,7 +65,6 @@ private fun SettingsScreen() {
     var blockSplash by remember { mutableStateOf(initial.blockSplash) }
     var allowScreenshot by remember { mutableStateOf(initial.allowScreenshot) }
     var unlockDownload by remember { mutableStateOf(initial.unlockDownload) }
-    var feedMonitor by remember { mutableStateOf(initial.feedMonitor) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -136,16 +134,6 @@ private fun SettingsScreen() {
                     ModuleConfig.setFlag(context, ModuleConfig.KEY_UNLOCK_DOWNLOAD, it)
                 },
             )
-            FeatureCard(
-                title = stringResource(R.string.feature_feed_monitor_title),
-                description = stringResource(R.string.feature_feed_monitor_desc),
-                checked = feedMonitor,
-                onCheckedChange = {
-                    feedMonitor = it
-                    ModuleConfig.setFlag(context, ModuleConfig.KEY_FEED_MONITOR, it)
-                },
-            )
-            OpenFeedMonitorCard()
             InfoCard()
             Spacer(Modifier.height(8.dp))
         }
@@ -221,28 +209,3 @@ private fun InfoCard() {
     }
 }
 
-@Composable
-private fun OpenFeedMonitorCard() {
-    val context = LocalContext.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        onClick = {
-            context.startActivity(Intent(context, FeedMonitorActivity::class.java))
-        },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.open_feed_monitor),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}

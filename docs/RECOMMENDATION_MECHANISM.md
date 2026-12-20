@@ -219,19 +219,18 @@ flowchart TB
     end
     F6 <-->|"HTTPS"| SRV["推荐服务端"]
 
-    subgraph HK["hkDouyin 模块可插桩点（Xposed）"]
-        H1["FeedMonitorHook #1<br/>SsHttpCall.getResponseWithInterceptorChain() after"]
-        H2["FeedMonitorHook #2<br/>PartnerInterceptor.intercept(Chain) after"]
-        H3["读取 request.getUrl()/getUri() + SsResponse.raw().getBody()"]
-        H4["ConfigProvider.pushFeedRecord → FeedMonitorStore → FeedMonitorActivity"]
-        H1 --> H3 --> H4
+    subgraph TV["理论可观测插桩点（客户端请求/响应）"]
+        H1["SsHttpCall.getResponseWithInterceptorChain() 返回处"]
+        H2["PartnerInterceptor.intercept(Chain) 返回处"]
+        H3["可读取 request.getUrl()/getUri() 与 SsResponse.raw().getBody() 原始 JSON"]
+        H1 --> H3
         H2 --> H3
     end
-    F3 -. hook .-> H1
-    F5 -. hook .-> H2
+    F3 -. 响应出口 .-> H1
+    F5 -. 响应出口 .-> H2
 ```
 
-### 6.1 本模块能观测到什么、观测不到什么
+### 6.1 客户端能观测到什么、观测不到什么
 
 | 能观测（客户端可见） | 观测不到（服务端内部） |
 |---|---|
@@ -239,14 +238,14 @@ flowchart TB
 | 服务端实际返回的 `aweme_list` 顺序、总数、`has_more`、`cursor` | 粗排/精排模型分数与权重 |
 | 每条作品的 `aweme_id`、`aweme_type`、`desc`、作者、时长、`is_ads`、`is_aigc_media`、`recommend_info`、`create_time` | 推荐理由的真实归因、实验分组与参数 |
 | 本次曝光的 `log_pb.impr_id`、`extraInfo`、`filterInfos`、`invalidItemCount` | 别人账号收到的推荐、你的行为上报是否成功及服务端实时画像 |
-| 你上报的曝光/互动事件（可自行 hook 埋点接口继续挖掘） | 未来批次会推什么（只能事后观察） |
+| 你上报的曝光/互动事件（可通过埋点接口进一步分析） | 未来批次会推什么（只能事后观察） |
 
-### 6.2 用推流分析界面能做的分析
-- **推荐理由分布**：`recommend_info` 里“关注的人/可能感兴趣/热门/同城/朋友赞过”等占比，判断当前流量来源
+### 6.2 可做的分析方向
+- **推荐理由分布**：`recommend_info` 中不同来源的占比，判断流量来源
 - **内容结构**：`aweme_type` 分布、广告 `is_ads` 占比、AIGC 占比、单批中同一作者出现次数（打散程度）
-- **请求节奏**：`pull_type` / `refresh_index` / `count` 与实际返回条数的关系，理解一次上滑加载多少候选
-- **账号定位**：连续多批作品的主题/作者/类目分布，推断系统把你归入的人群与内容池
-- **创作复盘**：发布作品后观察它在推荐流里的出现频次与位置变化，结合实际完播/互动数据反推晋级情况
+- **请求节奏**：`pull_type` / `refresh_index` / `count` 与实际返回条数的关系
+- **账号定位**：连续多批作品的主题/作者/类目分布，推断系统归类的人群与内容池
+- **创作复盘**：作品在推荐流中的出现频次与位置变化，结合实际完播/互动数据反推晋级情况
 
 ---
 
@@ -256,14 +255,11 @@ flowchart TB
 2. **玄学时间点影响有限**：发布时间影响初始在线人数与竞争环境，但内容指标才是晋级主因。
 3. **删除/隐藏作品不会重置账号标签**：账号垂直度靠持续内容建立。
 4. **广告与商业化内容是混排结果**：`is_ads` 与 `recommend_info` 能帮助区分自然推荐和商业插入。
-5. **本模块的采集仅用于本地观测**：不修改请求/响应，不上传任何数据到第三方。
+5. **观测应只读**：任何抓取/分析都不应修改请求或响应，不应把数据上传到第三方。
 
 ---
 
-## 8. 相关代码索引
+## 8. 相关文档
 
-- 采集 hook：`app/src/main/java/com/boxiaolanya2008/douyin/xposed/FeedMonitorHook.kt`
-- 跨进程上报：`app/src/main/java/com/boxiaolanya2008/douyin/config/ConfigProvider.kt`（`pushFeedRecord` / `getFeedRecords` / `clearFeedRecords`）
-- 本地存储：`app/src/main/java/com/boxiaolanya2008/douyin/config/FeedMonitorStore.kt`
-- 展示界面：`app/src/main/java/com/boxiaolanya2008/douyin/FeedMonitorActivity.kt`
-- smali 分析记录：`docs/ANALYSIS.md` 第 12 节
+- [VIRAL_GUIDE.md](./VIRAL_GUIDE.md)：万级播放实战与防限流指南
+- [ANALYSIS.md](./ANALYSIS.md)：抖音 40.7.0 客户端 smali 分析记录（推荐流接口与字段）

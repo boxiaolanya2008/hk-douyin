@@ -26,7 +26,6 @@
 | 信息流去广告 | 信息流中的广告视频不再按广告渲染。 | `Aweme.getAd()Z`、`Aweme.getIsAdAweme()Z` 固定返回 `false`。 |
 | 跳过开屏广告 | 启动时立即关闭开屏广告页并拦截其上报。 | `SplashAdActivity.onCreate` 执行后 `finish()`；`SplashAdServiceImpl.LJJIFFI` 直接返回。 |
 | 允许截屏 / 录屏 | 移除抖音窗口的 `FLAG_SECURE`。 | `PhoneWindow.setFlags/addFlags` 剥离 `FLAG_SECURE`。 |
-| 推流分析 | 抓取推荐流 `/aweme/v1/feed/` 请求参数与返回作品列表，在独立的“推流分析”界面查看。 | `com.bytedance.retrofit2.SsHttpCall.getResponseWithInterceptorChain()` 执行后读取请求 URL 与 `raw().body()` 原始 JSON；经 `ConfigProvider.pushFeedRecord` 上报模块进程存储（最多 60 条）。 |
 | 解除下载限制（AI 视频 / 限制作品） | 绕过下载权限校验，AI 生成视频、作者关闭下载、只给链接的作品也出现“保存到相册”并真正下载。 | `ShareExtServiceImpl.needDownloadAction` → true；`AwemePermissionCtrlUtils*` 的 `LIZ/LIZIZ` → false；`AwemeUtils.LJJLI/LJJIIZ` → false；ACL `ServerExtra.LIZ` 后置 `ap=false, avp=0`；`X.0wSc.LIZ(Aweme,Z)` → false；`ConsumerPermissionServiceImp.LJ(Aweme)` 结果强制为 `LX/0wQU(NORMAL, …)`（避免“作品暂时无法保存,链接已复制”）。 |
 | 无水印（加固） | 下载时任何读取 `download_addr` 的路径都拿到播放源。 | `NoWatermarkHook` 把 `Video.v/z/A/B/D` 覆盖为播放地址（`d/a/b`）并把 `has_watermark` 置 false，作用于 `0wW4.LJIILLIIL` 与 `ShareDependServiceImpl/DMTImpl.LJJLIIIIJ` 返回的 Aweme 副本。 |
 
@@ -96,6 +95,7 @@ analysis/                            # 反编译得到的抖音 40.7.0 smali（�
 tools/scan_smali.py                  # 分析用扫描脚本
 docs/                                # 规格、架构、验收标准、进度
   RECOMMENDATION_MECHANISM.md        # 抖音推流机制全面分析（含架构图）
+  VIRAL_GUIDE.md                     # 万级播放实战与防限流指南
 ```
 
 ## 开发规范
