@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="README-ZH.md"><img src="https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-Chinese-ff6b6b?style=for-the-badge&labelColor=2b2d42&logo=googletranslate&logoColor=white" alt="Chinese README" height="34"></a>
+<a href="README-ZH.md"><img src="https://img.shields.io/badge/README-Chinese-ff6b6b?style=for-the-badge&labelColor=2b2d42&logo=googletranslate&logoColor=white" alt="Chinese README" height="34"></a>
 &nbsp;
 <img src="https://img.shields.io/badge/README-English-4dabf7?style=for-the-badge&labelColor=2b2d42&logo=readme&logoColor=white" alt="English" height="34">
 <br>
