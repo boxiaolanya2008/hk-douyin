@@ -16,6 +16,8 @@
 &nbsp;
 <img src="https://img.shields.io/github/last-commit/boxiaolanya2008/hk-douyin?style=for-the-badge&labelColor=2b2d42&color=51cf66&logo=git&logoColor=white" alt="Last commit" height="28">
 &nbsp;
+<a href="https://trendshift.io/"><img src="docs/assets/trendshift-submit.svg" alt="Trendshift - Submit your repository" height="34"></a>
+&nbsp;
 <a href="https://star-history.com/#boxiaolanya2008/hk-douyin&Date"><img src="https://img.shields.io/badge/Star%20History-view-845ef7?style=for-the-badge&labelColor=2b2d42&logo=starship&logoColor=white" alt="Star History" height="28"></a>
 
 </div>

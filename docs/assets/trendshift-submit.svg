@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="64" viewBox="0 0 320 64" role="img" aria-label="Trendshift - Submit your repository">
+  <rect x="1.5" y="1.5" width="317" height="61" rx="14" ry="14" fill="#ffffff" stroke="#6b4fbb" stroke-width="3"/>
+  <!-- medal -->
+  <g transform="translate(20 12)">
+    <path d="M8 0 L15 0 L19 14 L4 14 Z" fill="#6b4fbb"/>
+    <circle cx="6" cy="10" r="3.2" fill="#ffffff" stroke="#6b4fbb" stroke-width="1.6"/>
+    <circle cx="17" cy="10" r="3.2" fill="#ffffff" stroke="#6b4fbb" stroke-width="1.6"/>
+    <circle cx="11.5" cy="29" r="11" fill="#4b3a8f" stroke="#6b4fbb" stroke-width="2"/>
+    <path d="M11.5 21 L13.2 26.2 L18.6 26.2 L14.2 29.4 L15.9 34.6 L11.5 31.4 L7.1 34.6 L8.8 29.4 L4.4 26.2 L9.8 26.2 Z" fill="#ffd43b"/>
+  </g>
+  <!-- trend line -->
+  <polyline points="62,22 70,17 76,21 84,13" fill="none" stroke="#ffd43b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="62" y="40" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b4fbb" letter-spacing="0.5">TRENDSHIFT · Submit</text>
+  <text x="62" y="55" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#4b3a8f">Get your repo featured</text>
+</svg>
