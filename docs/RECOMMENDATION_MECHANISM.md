@@ -261,5 +261,5 @@ flowchart TB
 
 ## 8. 相关文档
 
-- [VIRAL_GUIDE.md](./VIRAL_GUIDE.md)：万级播放实战与防限流指南
+- [VIRAL_GUIDE.md](./VIRAL_GUIDE.md)：冲十万 / 千万 / 亿级播放与防限流实战手册
 - [ANALYSIS.md](./ANALYSIS.md)：抖音 40.7.0 客户端 smali 分析记录（推荐流接口与字段）
