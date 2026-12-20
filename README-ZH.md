@@ -1,27 +1,13 @@
 <div align="center">
 
-<img src="https://img.shields.io/badge/README-中文文档-ff6b6b?style=for-the-badge&labelColor=2b2d42&logo=googletranslate&logoColor=white" alt="中文文档" height="34">
+<img src="https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87%E6%96%87%E6%A1%A3-ff6b6b?style=for-the-badge&labelColor=2b2d42&logo=googletranslate&logoColor=white" alt="Chinese README" height="34">
 &nbsp;
-<a href="README.md"><img src="https://img.shields.io/badge/README-English-4dab7f?style=for-the-badge&labelColor=2b2d42&logo=readme&logoColor=white" alt="English" height="34"></a>
+<a href="README.md"><img src="https://img.shields.io/badge/README-English-4dabf7?style=for-the-badge&labelColor=2b2d42&logo=readme&logoColor=white" alt="English" height="34"></a>
+<br>
+
+<a href="https://github.com/KC-Offical"><img src="docs/assets/kc-first-project.svg" alt="KC-Offical - First Project" height="52"></a>
 
 </div>
-
-<div align="center">
-
-<img src="https://img.shields.io/github/stars/boxiaolanya2008/hk-douyin?style=for-the-badge&labelColor=2b2d42&color=ffd43b&logo=github&logoColor=white" alt="GitHub Stars" height="28">
-&nbsp;
-<img src="https://img.shields.io/github/forks/boxiaolanya2008/hk-douyin?style=for-the-badge&labelColor=2b2d42&color=4dabf7&logo=git&logoColor=white" alt="GitHub forks" height="28">
-&nbsp;
-<img src="https://img.shields.io/github/issues/boxiaolanya2008/hk-douyin?style=for-the-badge&labelColor=2b2d42&color=fa5252&logo=githubissues&logoColor=white" alt="GitHub issues" height="28">
-&nbsp;
-<img src="https://img.shields.io/github/last-commit/boxiaolanya2008/hk-douyin?style=for-the-badge&labelColor=2b2d42&color=51cf66&logo=git&logoColor=white" alt="Last commit" height="28">
-&nbsp;
-<a href="https://trendshift.io/"><img src="docs/assets/trendshift-submit.svg" alt="Trendshift - Submit your repository" height="34"></a>
-&nbsp;
-<a href="https://star-history.com/#boxiaolanya2008/hk-douyin&Date"><img src="https://img.shields.io/badge/Star%20History-view-845ef7?style=for-the-badge&labelColor=2b2d42&logo=starship&logoColor=white" alt="Star History" height="28"></a>
-
-</div>
-
 
 # hk抖音
 
