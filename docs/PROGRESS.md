@@ -41,6 +41,10 @@ Updated: 2026-12-20
 
 - [x] Added Feed Monitor: `FeedMonitorHook` (bytedance retrofit2 `SsHttpCall.getResponseWithInterceptorChain`), `FeedMonitorStore`, `ConfigProvider.pushFeedRecord/getFeedRecords/clearFeedRecords`, `FeedMonitorActivity` screen, `enable_feed_monitor` switch + entry card, en/zh strings. Build + 4/4 tests pass.
 
+## Round 9 (2026-12-21)
+
+- [x] Feed monitor fix pass: response body read via `getBody()` (was wrong `body()`), accept `/aweme/v1/feed` and `/aweme/v2/feed` plus any `/aweme/.../feed`, added NetX `PartnerInterceptor.intercept` hook and diagnostic logs for unmatched feed URLs / unreadable bodies. Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
