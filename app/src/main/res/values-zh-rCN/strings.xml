@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">hk抖音</string>
+    <string name="xposed_description">抖音体验优化：无水印保存视频和图片、后台防撤回、信息流与开屏去广告、允许截屏录屏；开关支持热加载。</string>
+    <string name="feature_no_watermark_title">无水印保存（视频 + 图片）</string>
+    <string name="feature_no_watermark_desc">“保存到相册”保存视频时改用无水印播放源；图文作品用无水印下载地址列表覆盖带水印下载地址。</string>
+    <string name="feature_anti_recall_title">消息防撤回（后台生效）</string>
+    <string name="feature_anti_recall_desc">消息被撤回后，撤回气泡改为显示“撤回消息：&lt;原文&gt;”并附加“TIP：该用户已经撤回”提示；不再篡改 SDK 撤回流程，后台撤回复进聊天不再异常。</string>
+    <string name="feature_block_ads_title">信息流去广告</string>
+    <string name="feature_block_ads_desc">信息流中的广告视频不再按广告渲染，屏蔽广告组件与跳转。</string>
+    <string name="feature_block_splash_title">跳过开屏广告</string>
+    <string name="feature_block_splash_desc">启动时立即关闭开屏广告页面，并拦截开屏广告预加载上报。</string>
+    <string name="feature_allow_screenshot_title">允许截屏 / 录屏</string>
+    <string name="feature_allow_screenshot_desc">移除抖音窗口的 FLAG_SECURE 限制，受保护页面也能正常截屏和录屏。</string>
+    <string name="feature_unlock_download_title">解除下载限制（全部：AI视频 / 限制作品 / 下载侧蓝V / 企业号 / 知名人士）</string>
+    <string name="feature_unlock_download_desc">一个开关解锁全部下载限制：AI 生成视频、作者关闭下载、只给链接的受限作品，以及蓝V / 企业号 / 知名人士账号的作品。</string>
+    <string name="info_title">关于</string>
+    <string name="info_target">目标应用：抖音 %1$s (%2$d)</string>
+    <string name="info_module_version">模块版本：%1$s</string>
+    <string name="info_how_to_enable">请在 LSPosed 中启用本模块并将作用域勾选为抖音，首次启动一次抖音即可。此后在此切换开关会在约 1 秒内热加载生效，无需重启抖音。</string>
+</resources>

@@ -1,0 +1,9 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+# LSPosed loads the entry class by name from assets/xposed_init.
+-keep class com.boxiaolanya2008.douyin.xposed.** { *; }
+-keep class com.boxiaolanya2008.douyin.config.** { *; }

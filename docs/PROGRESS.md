@@ -1,0 +1,54 @@
+# Progress
+
+Updated: 2026-12-20
+
+## Done
+
+- [x] Stage 0: environment recon (project scaffold, JDK 17, Android SDK 37, adb, apktool 3.0.3, LSPosed v2.0.1 on PLR110/Android 17).
+- [x] Pulled Douyin 40.7.0 `base.apk` (360 MB, 55 dex) into `analysis/raw/base.apk`.
+- [x] Decoded smali only with `apktool_3.0.3.jar d -r` → `analysis/decoded/douyin` (resources skipped).
+- [x] Analysis of save/download, IM recall and ad model hook points → `docs/ANALYSIS.md`.
+- [x] Implemented module code: XposedInit, NoWatermarkHook, AntiRecallHook, AdBlockHook, HookLog, ConfigProvider/RemoteConfig/ModuleConfig, Compose settings UI with en + zh-CN strings.
+- [x] `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` (BUILD SUCCESSFUL).
+- [x] `./gradlew :app:testDebugUnitTest` → 4/4 passed.
+- [x] Verified APK packaging (xposed_init, manifest metadata, provider export) with unzip + aapt2.
+
+## Round 3 (2026-12-20)
+
+- [x] Added `DownloadUnlockHook` + `enable_unlock_download` toggle (default on): unlocks save for AI-generated / `allow_download=false` / `prevent_download` / link-only restricted videos; wired into config provider, UI (6 switches), en/zh strings, unit tests. Build + 4/4 tests pass. Device untouched per user request.
+
+## Round 4 (2026-12-20)
+
+- [x] Recovered `LX/0wSc` (DownloadAction) via `dexdump` of classes27.dex (Windows case collision with `LX/0wSC`).
+- [x] Added hooks: `X.0wSc.LIZ(Aweme,Z)` → false; `ConsumerPermissionServiceImp.LJ(Aweme)` result forced to `LX/0wQU(NORMAL, ...)` (fixes “作品暂时无法保存,链接已复制” and author-disabled downloads). Build + 4/4 tests pass.
+- [x] Watermark hardening: overwrite `Video.v/z/A/B/D` with clean play address in `0wW4.LJIILLIIL` and `ShareDependServiceImpl/DMTImpl.LJJLIIIIJ` (share copy).
+- [ ] On-device verification pending (device untouched per user request).
+
+## Round 5 (2026-12-20)
+
+- [x] Found recall persistence gap: `X.1Ud3` (RecallMsgCmdProcessor) and `X.1Ubg` override `V2/e0` on `X.1UdN`, and `X.1Ud3` writes recalled state to SQLite via `g3`/`f3`/`updateMsgOnRecall` — this caused recalled messages to remain cached/recalled after restart.
+- [x] AntiRecallHook hardened: skip `X.1Ud3.V2/e0` (and fallback `f3/g3`), skip `X.1UdX.k3`, sanitize ext on all three command-save classes, `Message.getExtValue` returns null for recall keys. Build + 4/4 tests pass (APK 23:29).
+
+## Round 6 (2026-12-20)
+
+- [x] Added `RecallTip` + `RecallTipHook`: recalled messages (intercepted recalls + old cached messages with recall ext) keep original text and get `tip: 可能是撤回消息` appended below in chat text cells (`AbsTextCellLogic.LJJIJIIJIL`). Integrated marking in `AntiRecallHook`. Build + 4/4 tests pass; verified `RecallTip`/`RecallTipHook`/tip string present in APK classes8.dex.
+
+## Round 7 (2026-12-20)
+
+- [x] Recall tip refined: uppercase `TIP: 可能是撤回消息`, rendered on its own line with grey smaller hint styling (SpannableStringBuilder, preserves original spans). Build + 4/4 tests pass; TIP string verified in APK classes8.dex.
+
+## In progress / pending
+
+- [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
+- [ ] Install APK on device — blocked: `adb devices` shows no device (disconnected during session).
+- [ ] Enable module in LSPosed (DB edit or LSPosed Manager) and scope to `com.ss.android.ugc.aweme`.
+- [ ] On-device verification C1–C7, iterate on hook points if logs show a different path (especially: image save path may use a non-constructor deserializer; video save flow callers could not be fully traced offline).
+- [ ] Project SKILL files (`.agents/skills/`, `.claude/skills/`).
+
+## Next steps when device reconnects
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb logcat -c && adb shell am force-stop com.ss.android.ugc.aweme
+adb logcat -s HkDouyin
+```

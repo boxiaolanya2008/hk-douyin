@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">hk抖音</string>
+    <string name="xposed_description">Douyin experience enhancer: watermark-free video/image save, background anti recall, feed ad &amp; splash ad filter, screenshot allowed. Hot-reload toggles.</string>
+    <string name="feature_no_watermark_title">Watermark-free save (video &amp; images)</string>
+    <string name="feature_no_watermark_desc">Saves videos from the “Save to album” action using the clean playback source and replaces image download URLs with the watermark-free list.</string>
+    <string name="feature_anti_recall_title">Anti message recall (background)</string>
+    <string name="feature_anti_recall_desc">When a message is recalled, the recall bubble shows the original content plus a hint: “撤回消息：&lt;original&gt; / TIP：该用户已经撤回”.</string>
+    <string name="feature_block_ads_title">Block feed ads</string>
+    <string name="feature_block_ads_desc">Treats sponsored videos in the feed as normal content so ad components are not rendered.</string>
+    <string name="feature_block_splash_title">Skip splash ads</string>
+    <string name="feature_block_splash_desc">Closes the splash ad activity immediately at launch and skips its preload/report hooks.</string>
+    <string name="feature_allow_screenshot_title">Allow screenshots &amp; recording</string>
+    <string name="feature_allow_screenshot_desc">Removes FLAG_SECURE from Douyin windows so protected pages can be captured or recorded.</string>
+    <string name="feature_unlock_download_title">Unlock download (all: AI / restricted / Blue-V / enterprise / public figures)</string>
+    <string name="feature_unlock_download_desc">One switch unlocks every download restriction: AI-generated videos, author-disabled downloads, link-only restricted videos, and Blue-V / enterprise / public-figure accounts.</string>
+    <string name="info_title">About</string>
+    <string name="info_target">Target app: Douyin %1$s (%2$d)</string>
+    <string name="info_module_version">Module version: %1$s</string>
+    <string name="info_how_to_enable">Enable this module in LSPosed, scope it to Douyin, then start Douyin once. Toggling switches here hot-reloads within about 1 second — no restart needed.</string>
+</resources>
