@@ -1,6 +1,14 @@
-# hkDouyin (hk抖音)
+<div align="center">
 
-An LSPosed/Xposed module that improves the Douyin (抖音) experience on Android.
+<a href="README-ZH.md"><img src="https://img.shields.io/badge/README-中文文档-ff6b6b?style=for-the-badge&labelColor=2b2d42&logo=googletranslate&logoColor=white" alt="Chinese README" height="34"></a>
+&nbsp;
+<img src="https://img.shields.io/badge/README-English-4dabf7?style=for-the-badge&labelColor=2b2d42&logo=readme&logoColor=white" alt="English" height="34">
+
+</div>
+
+# hkDouyin
+
+An LSPosed/Xposed module that improves the Douyin experience on Android.
 
 - Target app: `com.ss.android.ugc.aweme` — Douyin **40.7.0** (versionCode `400701`)
 - Module package: `com.boxiaolanya2008.douyin`
@@ -10,11 +18,13 @@ An LSPosed/Xposed module that improves the Douyin (抖音) experience on Android
 
 | Feature | What it does | Hook point (Douyin 40.7.0) |
 |---|---|---|
-| Watermark-free save — video & images (无水印保存) | Video: “Save to album” downloads from the clean playback URL; images: `download_url_list` is replaced with `watermark_free_download_url_list`. | `X.0wW4.LJIILLIIL(Aweme, Context, Bundle, Bundle)` → replace `video_play_list` with `Video.d/a/b` play URLs; `com.ss.ugc.aweme.ImageUrlStruct` constructors → overwrite `downloadUrlList` with `watermarkFreeDownloadUrlList`. |
-| Anti message recall, background-safe (消息防撤回) | Recall marks are stripped before they reach the DB, so messages stay intact even if Douyin was backgrounded or the chat was never opened. | `Message.isRecalled()Z` → `false`; `X.1UdX.y3(Message)` → `TRUE` (no ext write); `X.1UdN.V2/e0` sanitises recall keys from `MessageBody.ext`; `GlobalMsgObserver.onRecallMessage` skipped. |
-| Block feed ads (信息流去广告) | Sponsored videos in the feed are no longer treated as ads. | `Aweme.getAd()Z`, `Aweme.getIsAdAweme()Z` → `false`. |
-| Skip splash ads (跳过开屏广告) | Dismisses the splash ad activity at launch and skips its report hook. | `SplashAdActivity.onCreate` → `finish()`; `SplashAdServiceImpl.LJJIFFI` skipped. |
-| Allow screenshots / recording (允许截屏录屏) | Removes `FLAG_SECURE` from Douyin windows. | `PhoneWindow.setFlags/addFlags` strip `FLAG_SECURE`. |
+| Watermark-free save (video & images) | Video: “Save to album” downloads from the clean playback URL; images: `download_url_list` is replaced with `watermark_free_download_url_list`; all `Video` download address fields are overwritten with the play address. | `X.0wW4.LJIILLIIL(Aweme, Context, Bundle, Bundle)` → replace `video_play_list`; `com.ss.ugc.aweme.ImageUrlStruct` constructors → overwrite `downloadUrlList`; `ShareDependServiceImpl/DMTImpl.LJJLIIIIJ` → patch download fields on the share copy. |
+| Unlock download (AI videos & restricted works) | Bypasses download permission checks so AI-generated videos, author-disabled downloads and link-only restricted videos also offer “Save to album” and download for real. | `ShareExtServiceImpl.needDownloadAction` → true; `AwemePermissionCtrlUtils*` `LIZ/LIZIZ` → false; `AwemeUtils.LJJLI/LJJIIZ` → false; `AwemeACLStruct$ServerExtra.LIZ` → `ap=false, avp=0`; `X.0wSc.LIZ(Aweme,Z)` → false; `ConsumerPermissionServiceImp.LJ(Aweme)` → `LX/0wQU(NORMAL, …)`. |
+| Anti message recall (background-safe) | Strips recall marks before they reach the database, so messages keep their original content even if Douyin was backgrounded or the chat was never opened. | `Message.isRecalled()Z` → `false`; `Message.getExtValue` → null for recall keys; `X.1UdX.k3/y3` skipped; `X.1Ud3` (RecallMsgCmdProcessor) `V2/e0/f3/g3` skipped; `X.1UdN`/`X.1Ubg`/`X.1Ud3` `V2/e0` ext sanitised; `GlobalMsgObserver.onRecallMessage` skipped. |
+| Recall hint | Recalled text messages keep their original text and show a separate grey hint line below: `TIP: ...` (Chinese notice, showing that the message may have been recalled). | `AbsTextCellLogic.LJJIJIIJIL(...)CharSequence` after-hook appends a styled hint line when `RecallTip` detects the message was recalled. |
+| Block feed ads | Sponsored videos in the feed are no longer treated as ads. | `Aweme.getAd()Z`, `Aweme.getIsAdAweme()Z` → `false`. |
+| Skip splash ads | Dismisses the splash ad activity at launch and skips its report hook. | `SplashAdActivity.onCreate` → `finish()`; `SplashAdServiceImpl.LJJIFFI` skipped. |
+| Allow screenshots / recording | Removes `FLAG_SECURE` from Douyin windows. | `PhoneWindow.setFlags/addFlags` strip `FLAG_SECURE`. |
 
 All switches are **on by default**. **Hot reload**: every hook group is installed once at startup and checks `HotConfig` (400 ms TTL poll of `ConfigProvider`) on each hit — toggling a switch takes effect within ~1 s without restarting Douyin.
 
@@ -51,7 +61,7 @@ Run unit tests:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Then open **LSPosed Manager → Modules → hk抖音**, enable it, check the scope **抖音 (com.ss.android.ugc.aweme)**, and force-stop / restart Douyin.
+Then open **LSPosed Manager → Modules → hkDouyin**, enable it, check the scope **Douyin (`com.ss.android.ugc.aweme`)**, and force-stop / restart Douyin.
 
 Verify hooks are loaded:
 
@@ -73,33 +83,53 @@ app/src/main/
     config/ConfigProvider.kt         # cross-process config provider
     config/RemoteConfig.kt           # Xposed-side config client
     xposed/XposedInit.kt             # IXposedHookLoadPackage entry
-    xposed/NoWatermarkHook.kt        # watermark-free save hook
-    xposed/AntiRecallHook.kt         # anti-recall hooks
+    xposed/HotConfig.kt              # hot-reload config cache (400 ms TTL)
+    xposed/NoWatermarkHook.kt        # watermark-free save hooks
+    xposed/DownloadUnlockHook.kt     # download permission unlock hooks
+    xposed/DirectDownloader.kt       # fallback in-process downloader for restricted works
+    xposed/AntiRecallHook.kt         # anti-recall hooks (real-time + DB-level)
+    xposed/RecallTip.kt              # recall tracking + hint text
+    xposed/RecallTipHook.kt          # appends the recall hint to text cells
     xposed/AdBlockHook.kt            # feed ad filter hooks
+    xposed/SplashAdHook.kt           # splash ad skip
+    xposed/ScreenshotHook.kt         # FLAG_SECURE removal
     xposed/HookLog.kt                # unified logcat + LSPosed log
   res/values, res/values-zh-rCN     # i18n: English + Simplified Chinese
-analysis/                            # decompiled Douyin 40.7.0 smali (not shipped)
-tools/scan_smali.py                  # analysis helper script
-docs/                                # spec, architecture, acceptance, progress
+analysis/                            # decompiled Douyin smali (git-ignored, not shipped)
+tools/                               # analysis helper scripts
+docs/                                # spec, architecture, analysis, acceptance, progress
 ```
 
 ## Development conventions
 
 - Never fail Douyin startup: every hook group is installed inside `runCatching` and uses `XC_MethodHook` defensively.
-- All hook targets are documented with the Douyin version they were verified against; re-check smali before bumping the target version.
+- All hook targets are documented with the Douyin version they were analysed against; re-check smali before bumping the target version.
 - UI strings must live in `res/values/strings.xml` and `res/values-zh-rCN/strings.xml`.
 - Log through `HookLog` (`TAG = HkDouyin`) so on-device verification is possible via logcat.
 
+## Reverse engineering notes
+
+- Pull the APK from the device and decompile smali only (resources are skipped):
+
+```bash
+adb pull "$(adb shell pm path com.ss.android.ugc.aweme | head -1 | cut -d: -f2)" analysis/raw/base.apk
+# apktool_3.0.3.jar is not committed to this repo; download it from https://github.com/iBotPeaches/Apktool/releases
+java -jar apktool_3.0.3.jar d -r -f analysis/raw/base.apk -o analysis/decoded/douyin
+```
+
+- On Windows, classes whose names differ only by case in the same package overwrite each other when decoded; use `dexdump -d` on the specific dex file to recover them (see `docs/ANALYSIS.md`).
+
 ## Known limitations
 
-- Hook targets are **obfuscated class names specific to Douyin 40.7.0** (`X.0wW4`, `X.1UdX`, `X.1UdN`). Other Douyin versions will need updated names; hooks fail safe (logged, no crash).
-- Some Douyin processes or dynamic plugins may use different save/recall paths; only paths present in the base APK were analysed.
-- Saving is only changed for the “Save to album” share-panel flow that uses the `video_play_list` Bundle (see `docs/ANALYSIS.md`).
-- The end-to-end device verification (real save + second-account recall) requires the phone to be connected and is tracked in `docs/PROGRESS.md`.
+- Hook targets are **obfuscated class names specific to Douyin 40.7.0** (`X.0wW4`, `X.0wSc`, `X.1UdX`, `X.1Ud3`, ...). Other Douyin versions will need updated names; hooks fail safe (logged, no crash).
+- Hook points were derived from static smali analysis; end-to-end behaviour on device is tracked in `docs/PROGRESS.md`.
+- The recall hint is appended as a styled line inside the text message (grey, smaller font) because chat bubbles are Compose-rendered and cannot be split into separate views via Xposed easily.
+- Only text messages get the recall hint; images/videos/voice messages do not.
+- Jar archives are git-ignored (except the Gradle wrapper jar), so `apktool_3.0.3.jar` must be obtained separately.
 
 ## Contributing
 
-1. Decompile the target Douyin version with `java -jar apktool_3.0.3.jar d -r base.apk -o analysis/decoded/douyin` (resources skipped).
+1. Decompile the target Douyin version into `analysis/decoded/douyin`.
 2. Locate hook targets in smali, update the hook classes and `docs/ANALYSIS.md`.
 3. Build, install, and verify with `adb logcat -s HkDouyin`.
 4. Update `docs/PROGRESS.md` and acceptance records.

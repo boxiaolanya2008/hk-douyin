@@ -28,3 +28,7 @@ build/
 
 # IDE metadata
 /.idea/
+
+# JAR archives (Gradle wrapper jar is kept so ./gradlew keeps working)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar

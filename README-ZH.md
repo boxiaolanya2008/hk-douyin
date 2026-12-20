@@ -1,3 +1,11 @@
+<div align="center">
+
+<img src="https://img.shields.io/badge/README-中文文档-ff6b6b?style=for-the-badge&labelColor=2b2d42&logo=googletranslate&logoColor=white" alt="中文文档" height="34">
+&nbsp;
+<a href="README.md"><img src="https://img.shields.io/badge/README-English-4dab7f?style=for-the-badge&labelColor=2b2d42&logo=readme&logoColor=white" alt="English" height="34"></a>
+
+</div>
+
 # hk抖音
 
 一个用于优化抖音（Android）使用体验的 LSPosed / Xposed 模块。
