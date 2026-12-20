@@ -50,6 +50,10 @@ Updated: 2026-12-20
 - [x] Removed feed monitor feature (FeedMonitorHook, FeedMonitorActivity, FeedMonitorStore, ConfigProvider feed endpoints, `enable_feed_monitor` switch, strings, manifest activity) per user request.
 - [x] Added `docs/VIRAL_GUIDE.md` (10k+ views playbook and avoiding recommendation throttling), cleaned READMEs and docs references, linked from READMEs. Build + tests pass.
 
+## Round 11 (2026-12-21)
+
+- [x] Rewrote `docs/VIRAL_GUIDE.md` for high-tier growth targets (100k / 1M / 10M / 100M+ views): tier gates, seven-factor formula, five viral topic models, script/production standards, amplification ops (comment ops, homepage/series/live/DOU+, hot topics, matrix), high-traffic risk control, tier data benchmarks, replication SOP, 30-day sprint plan.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

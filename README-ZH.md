@@ -95,7 +95,7 @@ analysis/                            # 反编译得到的抖音 40.7.0 smali（�
 tools/scan_smali.py                  # 分析用扫描脚本
 docs/                                # 规格、架构、验收标准、进度
   RECOMMENDATION_MECHANISM.md        # 抖音推流机制全面分析（含架构图）
-  VIRAL_GUIDE.md                     # 万级播放实战与防限流指南
+  VIRAL_GUIDE.md                     # 冲十万/千万/亿级播放与防限流实战手册
 ```
 
 ## 开发规范
