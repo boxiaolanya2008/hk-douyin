@@ -102,6 +102,7 @@ app/src/main/
 analysis/                            # decompiled Douyin smali (git-ignored, not shipped)
 tools/                               # analysis helper scripts
 docs/                                # spec, architecture, analysis, acceptance, progress
+  RECOMMENDATION_MECHANISM.md        # full Douyin recommendation mechanism analysis with diagrams
 ```
 
 ## Development conventions

@@ -95,6 +95,7 @@ app/src/main/
 analysis/                            # 反编译得到的抖音 40.7.0 smali（不打包）
 tools/scan_smali.py                  # 分析用扫描脚本
 docs/                                # 规格、架构、验收标准、进度
+  RECOMMENDATION_MECHANISM.md        # 抖音推流机制全面分析（含架构图）
 ```
 
 ## 开发规范
