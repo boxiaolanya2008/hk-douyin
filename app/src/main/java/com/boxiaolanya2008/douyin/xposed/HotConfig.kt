@@ -55,7 +55,8 @@ object HotConfig {
                     "blockAds ${old.blockAds}->${loaded.blockAds}, " +
                     "blockSplash ${old.blockSplash}->${loaded.blockSplash}, " +
                     "allowScreenshot ${old.allowScreenshot}->${loaded.allowScreenshot}, " +
-                    "unlockDownload ${old.unlockDownload}->${loaded.unlockDownload}"
+                    "unlockDownload ${old.unlockDownload}->${loaded.unlockDownload}, " +
+                    "feedMonitor ${old.feedMonitor}->${loaded.feedMonitor}"
             )
         } else if (loaded != null && force) {
             snapshot = loaded

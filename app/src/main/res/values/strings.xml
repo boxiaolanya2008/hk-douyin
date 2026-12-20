@@ -13,6 +13,19 @@
     <string name="feature_allow_screenshot_desc">Removes FLAG_SECURE from Douyin windows so protected pages can be captured or recorded.</string>
     <string name="feature_unlock_download_title">Unlock download (all: AI / restricted / Blue-V / enterprise / public figures)</string>
     <string name="feature_unlock_download_desc">One switch unlocks every download restriction: AI-generated videos, author-disabled downloads, link-only restricted videos, and Blue-V / enterprise / public-figure accounts.</string>
+    <string name="feature_feed_monitor_title">Feed algorithm monitor</string>
+    <string name="feature_feed_monitor_desc">Captures Douyin recommend-feed requests (/aweme/v1/feed/) and shows request parameters plus returned items in the Feed Monitor screen.</string>
+    <string name="open_feed_monitor">Open Feed Monitor</string>
+    <string name="feed_monitor_title">Feed Monitor</string>
+    <string name="back">Back</string>
+    <string name="refresh">Refresh</string>
+    <string name="clear">Clear</string>
+    <string name="feed_monitor_empty">No feed requests captured yet.
+Open Douyin, swipe the recommend feed a few times, then tap Refresh.</string>
+    <string name="feed_monitor_summary">%1$d pulls · %2$d items · %3$d ads</string>
+    <string name="feed_monitor_hint">Each card is one /aweme/v1/feed/ response: request params, status, cursor, imprint id and the returned items (type, ad/AIGC tags, author, caption, duration, recommend reason).</string>
+    <string name="feed_monitor_pull">%1$s · %2$d items</string>
+    <string name="feed_monitor_tag_ad">AD</string>
     <string name="info_title">About</string>
     <string name="info_target">Target app: Douyin %1$s (%2$d)</string>
     <string name="info_module_version">Module version: %1$s</string>

@@ -55,7 +55,7 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
             "hooks installing on ${lpparam.packageName} v${pkgInfo?.versionName}(${pkgInfo?.longVersionCode}) " +
                 "(hot reload enabled, ttl=400ms): noWatermark=${cfg.noWatermark} antiRecall=${cfg.antiRecall} " +
                 "blockAds=${cfg.blockAds} blockSplash=${cfg.blockSplash} allowScreenshot=${cfg.allowScreenshot} " +
-                "unlockDownload=${cfg.unlockDownload}"
+                "unlockDownload=${cfg.unlockDownload} feedMonitor=${cfg.feedMonitor}"
         )
 
         runCatching { NoWatermarkHook.install(loader) }
@@ -72,6 +72,8 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
             .onFailure { HookLog.e("unlock_download: install failed", it) }
         runCatching { RecallTipHook.install(loader) }
             .onFailure { HookLog.e("recall_tip: install failed", it) }
+        runCatching { FeedMonitorHook.install(loader) }
+            .onFailure { HookLog.e("feed_monitor: install failed", it) }
         HookLog.i("all hook groups processed")
     }
 

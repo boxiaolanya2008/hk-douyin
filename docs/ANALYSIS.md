@@ -147,6 +147,13 @@ AntiRecallHook additions:
 - `RecallTip` keeps an in-process id set (msgId / uuid) fed from: `X.1UdX.y3` message, `X.1UdX.k3` via `1Uo9.U2(0)`, `X.1Ud3.V2/e0` and ext-sanitizer `MessageBody.ext` (`s:target_server_message_id`, `s:target_client_message_id`, `s:client_message_id`, `s:server_message_id`), and `GlobalMsgObserver.onRecallMessage`. Old cached recalled messages are detected by raw `Message.getExt()` containing `s:is_recalled`/`s:recalled` == `"true"`.
 - `RecallTipHook` (after `LJJIJIIJIL`): when `antiRecall` is on and the message is recalled, append a separate hint line `"\n" + "TIP: 可能是撤回消息"` using `SpannableStringBuilder` (keeps original spans; tip styled grey 0xFF999999 + RelativeSizeSpan 0.8 so it reads as a hint below the message text). Chat bubbles are Compose-rendered (`MsgCellComposeViewHolder`), so a separate view outside the bubble is not added via Xposed.
 
+## 12. Feed algorithm / recommend feed monitor
+
+- Feed API path observed in app code: `/aweme/v1/feed/`; response model `com.ss.android.ugc.aweme.feed.model.FeedItemList` (fields: `items` = `aweme_list`, `hasMore`, `cursor`, `status_code`, `logPb.imprId`, `extraInfo`, `filterInfos`, `invalidItemCount`, `enableReRank`, ...).
+- Network layer: bytedance-retrofit2 (`com.bytedance.retrofit2.*`). `SsHttpCall` is the `Call` implementation; `getResponseWithInterceptorChain()` returns `SsResponse` (`raw()` → `com.bytedance.retrofit2.client.Response` with `body(): TypedInput`; impls: `TypedByteArray`, `TypedString`). `Request.getUrl()` / `getUri()` provide the request URL (path + query).
+- Hook `FeedMonitorHook`: after `SsHttpCall.getResponseWithInterceptorChain()`, filter URL contains `/aweme/v1/feed/`, read `raw().body().in()` bytes (byte-array backed, re-readable, does not consume Douyin's stream), parse JSON: `status_code`, `has_more`, `cursor`, `log_pb.impr_id`, `aweme_list[]` (`aweme_id`, `desc`, `aweme_type`, `is_ads`, `is_aigc_media`, `author.nickname`, `video.duration`, `recommend_info`, `create_time`), query params (`count`, `refresh_index`, `pull_type`, `filter_warn`, `is_non_personalized`, `max_cursor`, `min_cursor`, ...).
+- Reporting: `ConfigProvider.call("pushFeedRecord")` (only accepts `com.ss.android.ugc.aweme`) → `FeedMonitorStore` (`filesDir/feed_records.json`, max 60 records) → `FeedMonitorActivity` (Compose) in the module app. Gated by hot-reload switch `feedMonitor` (`enable_feed_monitor`, default on).
+
 ## Other observed areas (not hooked yet)
 
 - Splash / top-view ads: `com.bytedance.ies.ugc.aweme.commercialize.splash.*` (`SplashAdServiceImpl`, `SplashService`, `SplashAdActivity`).

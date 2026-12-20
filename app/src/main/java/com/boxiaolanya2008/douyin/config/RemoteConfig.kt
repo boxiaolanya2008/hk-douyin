@@ -31,6 +31,9 @@ object RemoteConfig {
                 unlockDownload = bundle.getBoolean(
                     ConfigProvider.KEY_UNLOCK_DOWNLOAD, ModuleConfig.DEFAULTS.unlockDownload
                 ),
+                feedMonitor = bundle.getBoolean(
+                    ConfigProvider.KEY_FEED_MONITOR, ModuleConfig.DEFAULTS.feedMonitor
+                ),
             )
         } catch (_: Throwable) {
             null

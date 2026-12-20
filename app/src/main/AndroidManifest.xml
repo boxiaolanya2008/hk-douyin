@@ -44,6 +44,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".FeedMonitorActivity"
+            android:exported="false"
+            android:label="@string/feed_monitor_title"
+            android:theme="@style/Theme.Hk抖音" />
     </application>
 
 </manifest>
