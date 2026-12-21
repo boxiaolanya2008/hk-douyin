@@ -156,6 +156,23 @@ AntiRecallHook additions:
 - Bugfix (Round 9): `com.bytedance.retrofit2.client.Response` exposes `getBody()` (no `body()`), so the first version returned null body silently; NetX partner `com.ss.android.ugc.aweme.net.partner.ApiFeedTimeHandler` checks both `/aweme/v2/feed/` and `/aweme/v1/feed/`, so the URL filter now accepts v1/v2 and any `/aweme/.../feed` path. Also added a second capture hook on `com.bytedance.frameworks.baselib.netx.partner.NetworkPartnerGroup$PartnerInterceptor.intercept(Interceptor$Chain)` plus throttled diagnostic logs (`non-feed url seen`, `body unreadable`, `not aweme_list JSON`).
 - Reporting: `ConfigProvider.call("pushFeedRecord")` (only accepts `com.ss.android.ugc.aweme`) → `FeedMonitorStore` (`filesDir/feed_records.json`, max 60 records) → `FeedMonitorActivity` (Compose) in the module app. Gated by hot-reload switch `feedMonitor` (`enable_feed_monitor`, default on).
 
+## 13. 找回账号 (account_recover) flow — H5 + passport APIs
+
+Observed from runtime probe logs (hook_logs(1)~(4)) on Douyin 40.7.0:
+
+- Page is an H5 web page opened via Bullet WebView (`snssdk1128://webview/`), real URL:
+  `https://api.amemv.com/ucenter_web/app/aweme/account_rebind_auth_verify?enter_from=login_panel&use_saas=1&native_enable_preload=1`
+  (web analytics script `browser.cn.js?bid=douyin_account_recover`).
+- Step 1: `GET https://aweme.snssdk.com/passport/user/recall/filter_user/?request_tag_from=h5&...`
+  Response body (streamed via `BaseSsCall$1`):
+  `{"data":{"filter_uids":["3737343c...","32323433...","37373531..."]},"message":"success"}`
+  `filter_uids` are hex-encoded ASCII digits XOR 0x04 (decoded: `3308365398448152`, `6607084596533128166`, `3315828184745137`).
+- Step 2: `GET https://aweme.snssdk.com/passport/safe/query_account/?...`
+  Response body example:
+  `{"data":{"account":[{"uid_hash":"ea9f...","register_time":"","nickname":"b***","avatar_url":"...","not_login_ticket":"...","reason":"","passport_enterprise_user_type":0,"account_status_code":0,"cert_type":2,"account_type":0,"account_group_id":1,"has_two_element":false},{"uid_hash":"1eec...","nickname":"情***",...}]}}`
+- **Conclusion**: the server itself returns masked nicknames (first character + `***`). The full name is never sent to the client, so a client-side hook cannot restore it; the “只显示一个字” behaviour is intended privacy masking, not a bug.
+- Probe implementation: `AccountRecoverProbeHook` (read-side tee on `BaseSsCall$1.LIZ()` + `X.1PHB`/`X.1PH6` read methods) — diagnostic only, toggle `enable_account_probe`.
+
 ## Other observed areas (not hooked yet)
 
 - Splash / top-view ads: `com.bytedance.ies.ugc.aweme.commercialize.splash.*` (`SplashAdServiceImpl`, `SplashService`, `SplashAdActivity`).

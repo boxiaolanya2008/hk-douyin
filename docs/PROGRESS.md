@@ -117,6 +117,10 @@ Updated: 2026-12-20
 
 - [x] Third log captured `/passport/user/recall/filter_user/` body via read-side tee: `{"data":{"filter_uids":[...hex...]},"message":"success"}` — filter_uids are hex-encoded ASCII bytes XOR 0x04 (decoded digits e.g. 3308365398448152). Next API `/passport/safe/query_account/` identified as candidate list endpoint; added query_account / safe/query / recall/query URL keys to tee capture (and filtered static .js/slardar noise). Build + 4/4 tests pass.
 
+## Round 26 (2026-12-21)
+
+- [x] Fourth log captured `/passport/safe/query_account/` body: server returns masked nicknames (`b***`, `情***` = first char + ***). Confirmed找 回账号 name masking is server-side privacy design — cannot be restored client-side; documented full flow in docs/ANALYSIS.md §13.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
