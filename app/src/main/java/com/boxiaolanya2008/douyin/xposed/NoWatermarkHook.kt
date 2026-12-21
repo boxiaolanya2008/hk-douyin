@@ -192,13 +192,19 @@ object NoWatermarkHook {
         return result.toList()
     }
 
-    /** 沿类继承链查找字段（混淆后字段名在不同版本可能落在子类或父类上）。 */
+    private val fieldCache = java.util.concurrent.ConcurrentHashMap<String, Field>()
+
+    /** 沿类继承链查找字段（混淆后字段名在不同版本可能落在子类或父类上），结果缓存避免热路径反复反射查找。 */
     private fun findField(target: Any, name: String): Field? {
-        var c: Class<*>? = target.javaClass
+        val cls = target.javaClass
+        val key = cls.name + "#" + name
+        fieldCache[key]?.let { return it }
+        var c: Class<*>? = cls
         while (c != null) {
             try {
                 val f = c.getDeclaredField(name)
                 f.isAccessible = true
+                if (fieldCache.size < 256) fieldCache[key] = f
                 return f
             } catch (_: NoSuchFieldException) {
                 c = c.superclass

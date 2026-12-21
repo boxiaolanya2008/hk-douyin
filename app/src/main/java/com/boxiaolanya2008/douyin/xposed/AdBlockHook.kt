@@ -31,11 +31,13 @@ object AdBlockHook {
 
     private fun hookBoolean(clazz: Class<*>, name: String, isAdField: java.lang.reflect.Field) {
         val lastLog = AtomicLong(0)
+        val calls = AtomicLong(0)
         XposedHelpers.findAndHookMethod(clazz, name, object : XC_MethodHook() {
             override fun beforeHookedMethod(param: MethodHookParam) {
                 if (!HotConfig.current().blockAds) return
                 param.result = false
-                // 只读取字段判断是否命中，避免再次调用被 hook 的方法造成递归。
+                // 热路径优化：只在每 64 次调用时读取字段做日志采样，避免频繁反射拖慢列表滚动。
+                if (calls.incrementAndGet() and 63L != 0L) return
                 val wasAd = runCatching { isAdField.getBoolean(param.thisObject) }.getOrDefault(false)
                 if (wasAd) {
                     val now = System.currentTimeMillis()
