@@ -104,6 +104,11 @@ Updated: 2026-12-20
 - [x] VpnHideHook: removed network-stack caller whitelist so VPN/proxy hiding applies to every caller; added NetworkInterface hiding (getNetworkInterfaces/getByName filter tun/ppp/wg/ipsec, keep tunl0); System.getProperty proxy hook stays removed. Build + 4/4 tests pass.
 - [ ] 找回账号 page implementation still not present in base APK (only resource strings); probe active, waiting for runtime `account_probe:` logs.
 
+## Round 23 (2026-12-21)
+
+- [x] From user's hook_logs(1).txt identified the recover-account page: H5 page (`browser.cn.js?bid=douyin_account_recover`) and API `https://aweme.snssdk.com/passport/user/recall/filter_user/?request_tag_from=h5...`; response body type `BaseSsCall$1` (streaming) was skipped to avoid white screen.
+- [x] Added non-destructive tee capture: hooks `X.1PHB.<init>(InputStream,SsCall)` / `X.1PH6.<init>(InputStream,SsCall,BaseHttpRequestInfo)`, wraps input stream with TeeInputStream for recall/filter_user URLs and logs full JSON body (`account_probe: recall body=...`) without consuming Douyin's stream. Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

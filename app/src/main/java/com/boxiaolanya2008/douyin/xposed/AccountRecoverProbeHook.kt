@@ -6,33 +6,38 @@ import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import java.io.ByteArrayOutputStream
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * “找回账号”昵称显示不全问题的拦截探针（只读诊断用）。
+ * “找回账号”页面拦截探针（只读诊断 + 响应截获）。
  *
- * 第一轮只在 `SsHttpCall` 和 `WebView.loadUrl(String)` 上加了关键词过滤，真机反馈“抓不到”：
- * 说明该页面可能走 TTWebView / BulletContainer / Lynx 容器或非 recall 关键词接口。
- * 本版本扩大观测面（仍然只读、不修改任何请求/响应，受开关 accountProbe 热加载控制）：
+ * 通过真机日志已确认：
+ * - 页面是 H5：`slardar ... browser.cn.js?bid=douyin_account_recover`；
+ * - 找回账号候选用户接口：`https://aweme.snssdk.com/passport/user/recall/filter_user/?request_tag_from=h5&...`；
+ * - 该接口响应体类型为 `com.bytedance.frameworks.baselib.network.http.impl.BaseSsCall$1`（流式 TypedInput），
+ *   直接读 `in()` 会消耗流导致页面白屏，因此之前跳过了 body 读取。
  *
- * 1. 网络层（bytedance-retrofit2 SsHttpCall）：URL 含 account / passport / login / recover /
- *    retrieve / find / uid / register 等关键词时打印 URL；JSON 中含 nick / mask 字段时打印字段值。
- * 2. WebView：hook `android.webkit.WebView` 的全部 `loadUrl` 重载与 `loadDataWithBaseURL`，
- *    打印所有加载的 URL（限流：相同 URL 10 秒内只打印一次）。
- * 3. 容器层：hook `BulletContainerView.loadUri(Uri,...)` 与 `LynxView.renderTemplateWithBaseUrl(...)`
- *    打印页面 schema / 模板地址，覆盖找回账号若是 Lynx/Bullet 页面的情况。
+ * 现在的截获方式（非破坏性 tee）：
+ * - hook `LX/1PHB.<init>(InputStream, SsCall)` / `LX/1PH6.<init>(InputStream, SsCall, BaseHttpRequestInfo)`，
+ *   当 SsCall.request() 的 URL 命中 `recall/filter_user` / `user/recall` 时，把传入的 InputStream 包一层
+ *   [TeeInputStream]：抖音照常从头读到尾，读取的字节同步复制到内存；读到 EOF 时把完整响应 JSON 打印到日志
+ *   （`account_probe: recall body=...`），用于确认接口里是否带完整昵称、还是只有脱敏后的字段。
  *
- * 日志关键字：`account_probe`（logcat TAG=HkDouyin / LSPosed 日志 / 模块内日志界面）。
+ * 其余观测点（WebView.loadUrl / BulletContainer / LynxView / SsHttpCall）保持只读打印，不做关键词过滤地记录
+ * WebView 页面地址，便于定位页面。
  */
 object AccountRecoverProbeHook {
     private const val TAG = "account_probe"
     private const val SS_HTTP_CALL = "com.bytedance.retrofit2.SsHttpCall"
     private const val MAX_BODY_BYTES = 512 * 1024
+    private const val MAX_TEE_BYTES = 1024 * 1024
     private val NET_KEYWORDS = listOf(
         "account", "passport", "login", "recover", "retrieve", "find",
-        "uid", "register", "user/search", "search/user", "user/info",
+        "uid", "register", "user/search", "search/user", "user/info", "recall",
     )
+    private val RECALL_URL_KEYS = listOf("recall/filter_user", "user/recall", "account_recover", "filter_user")
     private val NICK_KEYS = listOf(
         "nick", "nickname", "nick_name", "unique_id", "uniqueid", "short_id", "remark_name",
         "mask", "is_masked", "mobile", "phone",
@@ -45,6 +50,60 @@ object AccountRecoverProbeHook {
         hookNetwork(classLoader)
         hookWebView(classLoader)
         hookContainer(classLoader)
+        hookStreamTee(classLoader)
+    }
+
+    private fun isRecallUrl(url: String?): Boolean {
+        if (url == null) return false
+        val lower = url.lowercase()
+        return RECALL_URL_KEYS.any { lower.contains(it) }
+    }
+
+    /**
+     * 非破坏性截获 `recall/filter_user` 响应流：
+     * 包装 LX/1PHB(InputStream, SsCall) 与 LX/1PH6(InputStream, SsCall, BaseHttpRequestInfo) 构造参数里的 InputStream。
+     */
+    private fun hookStreamTee(classLoader: ClassLoader) {
+        val targets = listOf(
+            "com.bytedance.frameworks.baselib.network.http.impl.LX/1PHB", // placeholder, real names below
+        )
+        for (name in listOf("X.1PHB", "X.1PH6")) {
+            try {
+                val clazz = XposedHelpers.findClass(name, classLoader)
+                XposedBridge.hookAllConstructors(clazz, object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!HotConfig.current().accountProbe) return
+                        try {
+                            var streamIdx = -1
+                            var callObj: Any? = null
+                            for (i in param.args.indices) {
+                                val a = param.args[i]
+                                if (a is InputStream && a !is TeeInputStream && streamIdx < 0) streamIdx = i
+                                if (a != null && a.javaClass.name.endsWith("SsCall")) callObj = a
+                            }
+                            if (streamIdx < 0 || callObj == null) return
+                            val request = runCatching { XposedHelpers.callMethod(callObj, "request") }.getOrNull()
+                            val url = extractUrl(request ?: return)
+                            if (!isRecallUrl(url)) return
+                            param.args[streamIdx] = TeeInputStream(
+                                param.args[streamIdx] as InputStream,
+                                url ?: "",
+                                onComplete = { body ->
+                                    logRaw("recall body len=${body.length} url=${url?.take(160)}")
+                                    logRaw("recall body=${body.take(6000)}")
+                                },
+                            )
+                            logOnce("tee installed on $name for ${url?.take(120)}")
+                        } catch (t: Throwable) {
+                            HookLog.e("$TAG: tee hook failed", t)
+                        }
+                    }
+                })
+                HookLog.i("$TAG: stream tee installed on $name constructors")
+            } catch (t: Throwable) {
+                HookLog.e("$TAG: stream tee install failed for $name (non-fatal)", t)
+            }
+        }
     }
 
     private fun hookNetwork(classLoader: ClassLoader) {
@@ -91,7 +150,6 @@ object AccountRecoverProbeHook {
                     logOnce("webview url=${url.take(500)}")
                 }
             }
-            // 所有 loadUrl 重载（String / String+Map）与 loadDataWithBaseURL
             val count = XposedBridge.hookAllMethods(WebView::class.java, "loadUrl", cb).size
             XposedBridge.hookAllMethods(WebView::class.java, "loadDataWithBaseURL", object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
@@ -106,16 +164,16 @@ object AccountRecoverProbeHook {
         }
     }
 
-    /** Bullet / Lynx 容器：打印被加载的 schema / 模板 URL。 */
     private fun hookContainer(classLoader: ClassLoader) {
-        // BulletContainerView.loadUri(Uri, Bundle, BulletContext, ContextProviderFactory, IBulletLifeCycle)
         try {
             val clazz = XposedHelpers.findClass("com.bytedance.ies.bullet.ui.common.BulletContainerView", classLoader)
             XposedBridge.hookAllMethods(clazz, "loadUri", object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (!HotConfig.current().accountProbe) return
                     val uri = param.args.firstOrNull { it is Uri } as? Uri ?: return
-                    logOnce("bullet loadUri=${uri.toString().take(500)}")
+                    // bullet 的 uri 可能被截断成 snssdk1128://webview/，继续从其余参数/toString 里找完整 url
+                    val extra = param.args.drop(1).joinToString(" | ") { it?.toString()?.take(200) ?: "null" }
+                    logOnce("bullet loadUri=${uri.toString().take(500)} args=$extra")
                 }
             })
             HookLog.i("$TAG: bullet container probe installed on BulletContainerView.loadUri")
@@ -123,7 +181,6 @@ object AccountRecoverProbeHook {
             HookLog.e("$TAG: bullet probe install failed (non-fatal)", t)
         }
 
-        // LynxView.renderTemplateWithBaseUrl(...) / loadTemplate(LynxLoadMeta)
         try {
             val lynx = XposedHelpers.findClass("com.lynx.tasm.LynxView", classLoader)
             val count = XposedBridge.hookAllMethods(lynx, "renderTemplateWithBaseUrl", object : XC_MethodHook() {
@@ -169,7 +226,7 @@ object AccountRecoverProbeHook {
         val clsName = typed.javaClass.name
         val repeatable = clsName.contains("TypedByteArray") || clsName.contains("TypedString")
         if (!repeatable) {
-            HookLog.i("$TAG: skip non-repeatable body type=$clsName")
+            logOnce("skip non-repeatable body type=$clsName")
             return null
         }
         val text = runCatching { XposedHelpers.callMethod(typed, "string") as? String }.getOrNull()
@@ -189,7 +246,6 @@ object AccountRecoverProbeHook {
         }.getOrNull()
     }
 
-    /** 从响应 JSON 中递归提取昵称/脱敏相关字段（最多 4 层、前 20 个对象）。 */
     private fun logNickFields(body: String) {
         try {
             val trimmed = body.trim()
@@ -244,7 +300,10 @@ object AccountRecoverProbeHook {
         HookLog.i("$TAG: $msg")
     }
 
-    /** 相同 URL 10 秒内只打印一次，避免刷屏。 */
+    private fun logRaw(msg: String) {
+        HookLog.i("$TAG: ${msg.take(6500)}")
+    }
+
     private fun logOnce(msg: String) {
         val key = msg.take(120)
         val now = System.currentTimeMillis()
@@ -253,5 +312,68 @@ object AccountRecoverProbeHook {
         if (seenUrls.size > 200) seenUrls.clear()
         seenUrls[key] = now
         log(msg)
+    }
+}
+
+/**
+ * 非破坏性 tee：抖音读取多少就同步复制多少，读完（EOF 或 close）后回调 [onComplete]。
+ * 上限 [maxBytes]，超出后只透传不再缓存。
+ */
+private class TeeInputStream(
+    src: InputStream,
+    private val url: String,
+    private val maxBytes: Int = 1024 * 1024,
+    private val onComplete: (String) -> Unit,
+) : FilterInputStream(src) {
+    private val buffer = ByteArrayOutputStream()
+    private var done = false
+    private var total = 0
+
+    private fun record(b: ByteArray, off: Int, len: Int) {
+        if (done || len <= 0) return
+        val can = maxBytes - total
+        if (can <= 0) return
+        val n = minOf(can, len)
+        buffer.write(b, off, n)
+        total += n
+    }
+
+    private fun finish() {
+        if (done) return
+        done = true
+        runCatching { onComplete(String(buffer.toByteArray(), Charsets.UTF_8)) }
+    }
+
+    override fun read(): Int {
+        val c = super.read()
+        if (c == -1) {
+            finish()
+            return -1
+        }
+        if (total < maxBytes) {
+            buffer.write(c)
+            total++
+        }
+        return c
+    }
+
+    override fun read(b: ByteArray): Int = read(b, 0, b.size)
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        val n = super.read(b, off, len)
+        if (n == -1) {
+            finish()
+            return -1
+        }
+        record(b, off, n)
+        return n
+    }
+
+    override fun close() {
+        try {
+            finish()
+        } finally {
+            super.close()
+        }
     }
 }
