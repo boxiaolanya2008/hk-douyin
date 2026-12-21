@@ -90,6 +90,10 @@ Updated: 2026-12-20
 
 - [x] VpnHideHook reworked to fix white screen: removed System.getProperty proxy-props hook; getTransportInfo()/hasTransport()/getDefaultProxy()/android.net.Proxy hooks now skip callers inside the network stack (Chromium/Cronet/TTNet/OkHttp/WebView/system networking) via stack-frame filter, so TTNet/WebView keep real transport info and don't NPE or lose connectivity, while app-level VPN/proxy detection still sees no VPN/no proxy. Build + 4/4 tests pass.
 
+## Round 20 (2026-12-21)
+
+- [x] Added PC capture scripts `tools/capture/douyin_capture.py` + `capture.cmd` + `docs/CAPTURE.md`: device-side root tcpdump via adb (no VPN/proxy -> undetectable), checks device/root/tcpdump/module/VPN interfaces, optional `--logcat`, `--filter`, `--duration`, `--open` (Wireshark), pulls pcap to `captures/`. Smoke-tested on connected device: captured 1.45 MB pcap in 4 s and pulled successfully.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
