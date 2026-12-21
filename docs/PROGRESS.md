@@ -121,6 +121,11 @@ Updated: 2026-12-20
 
 - [x] Fourth log captured `/passport/safe/query_account/` body: server returns masked nicknames (`b***`, `情***` = first char + ***). Confirmed找 回账号 name masking is server-side privacy design — cannot be restored client-side; documented full flow in docs/ANALYSIS.md §13.
 
+## Round 27 (2026-12-21)
+
+- [x] Removed Root System Proxy tool (ProxyToolActivity, manifest entry, settings card, strings) per user request.
+- [x] New custom adaptive app icon: dark indigo/purple gradient background, teal→pink gradient disc with dark center, white play triangle and yellow spark bolt; added monochrome drawable for themed icons. Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
