@@ -65,7 +65,8 @@ object HotConfig {
                         "blockSplash ${old.blockSplash}->${loaded.blockSplash}, " +
                         "allowScreenshot ${old.allowScreenshot}->${loaded.allowScreenshot}, " +
                         "unlockDownload ${old.unlockDownload}->${loaded.unlockDownload}, " +
-                    "accountProbe ${old.accountProbe}->${loaded.accountProbe}"
+                    "accountProbe ${old.accountProbe}->${loaded.accountProbe}, " +
+                    "hideVpn ${old.hideVpn}->${loaded.hideVpn}"
                 )
             }
         } catch (_: Throwable) {

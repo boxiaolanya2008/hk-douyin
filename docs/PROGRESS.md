@@ -78,6 +78,10 @@ Updated: 2026-12-20
 
 - [x] Account recover probe broadened after "no capture" feedback: network keywords include account/passport/login/recover/retrieve/find/uid/register/user search; logs nick/mask/mobile/phone JSON fields; hooks all WebView.loadUrl overloads + loadDataWithBaseURL + BulletContainerView.loadUri + LynxView.renderTemplateWithBaseUrl/loadTemplate; subprocesses now install only this lightweight probe (main hooks stay main-process only); same URL throttled 10s. Build + 4/4 tests pass.
 
+## Round 17 (2026-12-21)
+
+- [x] Added `VpnHideHook` + `enable_hide_vpn` toggle (default on): hides TRANSPORT_VPN from NetworkCapabilities.hasTransport/getTransportTypes/getTransportInfo, returns null for ConnectivityManager.getDefaultProxy / android.net.Proxy.getDefaultHost, hides http(s)/socks proxy System.getProperty keys. Wired into config/provider/UI/strings/tests; build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

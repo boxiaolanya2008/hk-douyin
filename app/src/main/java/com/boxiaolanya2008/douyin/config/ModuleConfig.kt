@@ -26,6 +26,8 @@ object ModuleConfig {
     const val KEY_UNLOCK_DOWNLOAD = "enable_unlock_download"
     /** 账号找回页面拦截探针（只读诊断日志）。 */
     const val KEY_ACCOUNT_PROBE = "enable_account_probe"
+    /** 隐藏 VPN / 代理状态，避免抖音检测到 VPN 后断网。 */
+    const val KEY_HIDE_VPN = "enable_hide_vpn"
 
     /** 对外暴露的配置快照，字段名与 Bundle key 保持一致。 */
     data class Snapshot(
@@ -36,6 +38,7 @@ object ModuleConfig {
         val allowScreenshot: Boolean,
         val unlockDownload: Boolean,
         val accountProbe: Boolean,
+        val hideVpn: Boolean,
     )
 
     /** 默认全部开启。 */
@@ -47,6 +50,7 @@ object ModuleConfig {
         allowScreenshot = true,
         unlockDownload = true,
         accountProbe = true,
+        hideVpn = true,
     )
 
     fun prefs(context: Context): SharedPreferences =
@@ -62,6 +66,7 @@ object ModuleConfig {
             allowScreenshot = p.getBoolean(KEY_ALLOW_SCREENSHOT, DEFAULTS.allowScreenshot),
             unlockDownload = p.getBoolean(KEY_UNLOCK_DOWNLOAD, DEFAULTS.unlockDownload),
             accountProbe = p.getBoolean(KEY_ACCOUNT_PROBE, DEFAULTS.accountProbe),
+            hideVpn = p.getBoolean(KEY_HIDE_VPN, DEFAULTS.hideVpn),
         )
     }
 

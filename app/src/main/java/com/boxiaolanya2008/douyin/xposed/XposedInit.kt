@@ -72,7 +72,7 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
             "hooks installing on ${lpparam.packageName} v${pkgInfo?.versionName}(${pkgInfo?.longVersionCode}) " +
                 "process=${procName(lpparam)}: noWatermark=${cfg.noWatermark} antiRecall=${cfg.antiRecall} " +
                 "blockAds=${cfg.blockAds} blockSplash=${cfg.blockSplash} allowScreenshot=${cfg.allowScreenshot} " +
-                "unlockDownload=${cfg.unlockDownload} accountProbe=${cfg.accountProbe}"
+                "unlockDownload=${cfg.unlockDownload} accountProbe=${cfg.accountProbe} hideVpn=${cfg.hideVpn}"
         )
 
         runCatching { NoWatermarkHook.install(loader) }
@@ -91,6 +91,8 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
             .onFailure { HookLog.e("recall_tip: install failed", it) }
         runCatching { AccountRecoverProbeHook.install(loader) }
             .onFailure { HookLog.e("account_probe: install failed", it) }
+        runCatching { VpnHideHook.install(loader) }
+            .onFailure { HookLog.e("hide_vpn: install failed", it) }
         HookLog.i("all hook groups processed")
     }
 

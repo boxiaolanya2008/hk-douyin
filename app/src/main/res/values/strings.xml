@@ -23,6 +23,8 @@
     <string name="log_viewer_count">%1$d lines · refresh every 500ms</string>
     <string name="log_viewer_pause">Pause</string>
     <string name="log_viewer_resume">Resume</string>
+    <string name="feature_hide_vpn_title">Hide VPN / proxy detection</string>
+    <string name="feature_hide_vpn_desc">Makes NetworkCapabilities report no VPN transport and hides HTTP proxy settings inside Douyin, so VPN or capture tools don’t block the app’s network.</string>
     <string name="info_title">About</string>
     <string name="info_target">Target app: Douyin %1$s (%2$d)</string>
     <string name="info_module_version">Module version: %1$s</string>

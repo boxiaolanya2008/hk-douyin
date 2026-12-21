@@ -24,6 +24,7 @@ class ConfigUnitTest {
         assertTrue(d.allowScreenshot)
         assertTrue(d.unlockDownload)
         assertTrue(d.accountProbe)
+        assertTrue(d.hideVpn)
     }
 
     @Test
@@ -35,6 +36,7 @@ class ConfigUnitTest {
         assertEquals(ModuleConfig.KEY_ALLOW_SCREENSHOT, ConfigProvider.KEY_ALLOW_SCREENSHOT)
         assertEquals(ModuleConfig.KEY_UNLOCK_DOWNLOAD, ConfigProvider.KEY_UNLOCK_DOWNLOAD)
         assertEquals(ModuleConfig.KEY_ACCOUNT_PROBE, ConfigProvider.KEY_ACCOUNT_PROBE)
+        assertEquals(ModuleConfig.KEY_HIDE_VPN, ConfigProvider.KEY_HIDE_VPN)
     }
 
     @Test

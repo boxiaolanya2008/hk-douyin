@@ -34,6 +34,9 @@ object RemoteConfig {
                 accountProbe = bundle.getBoolean(
                     ConfigProvider.KEY_ACCOUNT_PROBE, ModuleConfig.DEFAULTS.accountProbe
                 ),
+                hideVpn = bundle.getBoolean(
+                    ConfigProvider.KEY_HIDE_VPN, ModuleConfig.DEFAULTS.hideVpn
+                ),
             )
         } catch (_: Throwable) {
             null

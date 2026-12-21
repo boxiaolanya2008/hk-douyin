@@ -30,6 +30,7 @@ class ConfigProvider : ContentProvider() {
                     putBoolean(KEY_ALLOW_SCREENSHOT, snap.allowScreenshot)
                     putBoolean(KEY_UNLOCK_DOWNLOAD, snap.unlockDownload)
                     putBoolean(KEY_ACCOUNT_PROBE, snap.accountProbe)
+                    putBoolean(KEY_HIDE_VPN, snap.hideVpn)
                 }
             }
 
@@ -60,6 +61,9 @@ class ConfigProvider : ContentProvider() {
                     }
                     if (b.containsKey(KEY_ACCOUNT_PROBE)) {
                         ModuleConfig.setFlag(ctx, KEY_ACCOUNT_PROBE, b.getBoolean(KEY_ACCOUNT_PROBE))
+                    }
+                    if (b.containsKey(KEY_HIDE_VPN)) {
+                        ModuleConfig.setFlag(ctx, KEY_HIDE_VPN, b.getBoolean(KEY_HIDE_VPN))
                     }
                 }
                 Bundle().apply { putBoolean(KEY_OK, true) }
@@ -122,6 +126,7 @@ class ConfigProvider : ContentProvider() {
         const val KEY_ALLOW_SCREENSHOT = ModuleConfig.KEY_ALLOW_SCREENSHOT
         const val KEY_UNLOCK_DOWNLOAD = ModuleConfig.KEY_UNLOCK_DOWNLOAD
         const val KEY_ACCOUNT_PROBE = ModuleConfig.KEY_ACCOUNT_PROBE
+        const val KEY_HIDE_VPN = ModuleConfig.KEY_HIDE_VPN
         const val METHOD_PUSH_LOG = "pushLog"
         const val METHOD_GET_LOGS = "getLogs"
         const val METHOD_CLEAR_LOGS = "clearLogs"

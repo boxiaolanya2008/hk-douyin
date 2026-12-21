@@ -67,6 +67,7 @@ private fun SettingsScreen() {
     var allowScreenshot by remember { mutableStateOf(initial.allowScreenshot) }
     var unlockDownload by remember { mutableStateOf(initial.unlockDownload) }
     var accountProbe by remember { mutableStateOf(initial.accountProbe) }
+    var hideVpn by remember { mutableStateOf(initial.hideVpn) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -143,6 +144,15 @@ private fun SettingsScreen() {
                 onCheckedChange = {
                     accountProbe = it
                     ModuleConfig.setFlag(context, ModuleConfig.KEY_ACCOUNT_PROBE, it)
+                },
+            )
+            FeatureCard(
+                title = stringResource(R.string.feature_hide_vpn_title),
+                description = stringResource(R.string.feature_hide_vpn_desc),
+                checked = hideVpn,
+                onCheckedChange = {
+                    hideVpn = it
+                    ModuleConfig.setFlag(context, ModuleConfig.KEY_HIDE_VPN, it)
                 },
             )
             OpenLogViewerCard()
