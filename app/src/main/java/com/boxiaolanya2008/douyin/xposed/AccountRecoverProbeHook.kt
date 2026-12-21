@@ -37,7 +37,10 @@ object AccountRecoverProbeHook {
         "account", "passport", "login", "recover", "retrieve", "find",
         "uid", "register", "user/search", "search/user", "user/info", "recall",
     )
-    private val RECALL_URL_KEYS = listOf("recall/filter_user", "user/recall", "account_recover", "filter_user")
+    private val RECALL_URL_KEYS = listOf(
+        "recall/filter_user", "user/recall", "account_recover", "filter_user",
+        "query_account", "safe/query", "account/query", "recall/query",
+    )
     private val NICK_KEYS = listOf(
         "nick", "nickname", "nick_name", "unique_id", "uniqueid", "short_id", "remark_name",
         "mask", "is_masked", "mobile", "phone",
@@ -56,6 +59,8 @@ object AccountRecoverProbeHook {
     private fun isRecallUrl(url: String?): Boolean {
         if (url == null) return false
         val lower = url.lowercase()
+        // 跳过页面统计脚本等静态 JS，避免日志噪音
+        if (lower.contains("ibytedapm") || lower.contains(".js?") || lower.endsWith(".js")) return false
         return RECALL_URL_KEYS.any { lower.contains(it) }
     }
 

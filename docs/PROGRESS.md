@@ -113,6 +113,10 @@ Updated: 2026-12-20
 
 - [x] Second log (hook_logs(2)) confirmed recover-account H5 URL (`account_rebind_auth_verify`), API `/passport/user/recall/filter_user/?request_tag_from=h5` and `/passport/safe/query_account/`; constructor-based tee produced no output, so switched to read-side capture: hook `BaseSsCall$1.LIZ()` to register the returned stream + request URL, hook `X.1PHB`/`X.1PH6` `read` overloads to copy bytes on success and log full JSON at EOF (-1). Build + 4/4 tests pass.
 
+## Round 25 (2026-12-21)
+
+- [x] Third log captured `/passport/user/recall/filter_user/` body via read-side tee: `{"data":{"filter_uids":[...hex...]},"message":"success"}` — filter_uids are hex-encoded ASCII bytes XOR 0x04 (decoded digits e.g. 3308365398448152). Next API `/passport/safe/query_account/` identified as candidate list endpoint; added query_account / safe/query / recall/query URL keys to tee capture (and filtered static .js/slardar noise). Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
