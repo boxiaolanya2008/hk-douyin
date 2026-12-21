@@ -82,6 +82,10 @@ Updated: 2026-12-20
 
 - [x] Added `VpnHideHook` + `enable_hide_vpn` toggle (default on): hides TRANSPORT_VPN from NetworkCapabilities.hasTransport/getTransportTypes/getTransportInfo, returns null for ConnectivityManager.getDefaultProxy / android.net.Proxy.getDefaultHost, hides http(s)/socks proxy System.getProperty keys. Wired into config/provider/UI/strings/tests; build + 4/4 tests pass.
 
+## Round 18 (2026-12-22)
+
+- [x] Fixed recover-account white screen risk: AccountRecoverProbeHook.readBody now only reads repeatable in-memory body types (TypedByteArray/TypedString) and skips streaming/other TypedInput implementations, avoiding consuming the response stream before Douyin's converter parses it (broadened probe keywords — account/login/uid — could match login/account APIs and break their responses). Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

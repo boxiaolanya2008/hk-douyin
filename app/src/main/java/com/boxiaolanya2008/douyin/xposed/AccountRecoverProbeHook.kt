@@ -165,6 +165,13 @@ object AccountRecoverProbeHook {
             ?: runCatching { XposedHelpers.callMethod(raw, "body") }.getOrNull() ?: return null
         if (typed is String) return typed
         if (typed is ByteArray) return String(typed, Charsets.UTF_8)
+        // 只有可重复读取的内存型 body 才读取；Streaming* 等流式 body 读取会消耗流导致抖音解析失败（白屏），直接跳过。
+        val clsName = typed.javaClass.name
+        val repeatable = clsName.contains("TypedByteArray") || clsName.contains("TypedString")
+        if (!repeatable) {
+            HookLog.i("$TAG: skip non-repeatable body type=$clsName")
+            return null
+        }
         val text = runCatching { XposedHelpers.callMethod(typed, "string") as? String }.getOrNull()
         if (!text.isNullOrEmpty()) return text
         val input = runCatching { XposedHelpers.callMethod(typed, "in") as? InputStream }.getOrNull() ?: return null
