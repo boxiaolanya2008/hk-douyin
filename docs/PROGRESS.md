@@ -98,6 +98,12 @@ Updated: 2026-12-20
 
 - [x] Added in-app Root System Proxy tool (`ProxyToolActivity` + settings entry card): set/clear Android global `http_proxy` via `su -c settings put/delete global http_proxy`, shows root uid + current proxy value, host/port inputs, anti-detection checklist showing hide-vpn switch state. Used with VpnHideHook (stack-filtered) to test whether system-proxy capture can bypass Douyin detection. Build + 4/4 tests pass.
 
+## Round 22 (2026-12-21)
+
+- [x] Per user request: removed PC-side capture scripts/docs (tools/capture, docs/CAPTURE.md); keep phone-only Root System Proxy tool in app.
+- [x] VpnHideHook: removed network-stack caller whitelist so VPN/proxy hiding applies to every caller; added NetworkInterface hiding (getNetworkInterfaces/getByName filter tun/ppp/wg/ipsec, keep tunl0); System.getProperty proxy hook stays removed. Build + 4/4 tests pass.
+- [ ] 找回账号 page implementation still not present in base APK (only resource strings); probe active, waiting for runtime `account_probe:` logs.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

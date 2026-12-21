@@ -4,62 +4,41 @@ import android.net.NetworkCapabilities
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
+import java.net.NetworkInterface
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 隐藏 VPN / 代理状态，避免抖音检测到 VPN 或抓包代理后阻断网络请求。
+ * 隐藏 VPN / 代理 / 抓包状态，避免抖音检测到抓包环境后阻断网络。
  *
- * 第一版直接改 `getTransportInfo() -> null`、`System.getProperty(proxy...)`、`getDefaultProxy() -> null`，
- * 导致找回账号等页面白屏：抖音自己的网络栈（TTNet/Cronet/WebView/OkHttp）内部也会调用这些 API，
- * 返回 null 破坏了它们的网络初始化/代理逻辑。
+ * 常见检测手段及对应隐藏（全部调用方生效，不设调用栈白名单）：
+ * 1. `NetworkCapabilities.hasTransport(TRANSPORT_VPN)` → false；
+ * 2. `NetworkCapabilities.getTransportTypes()` 过滤掉 TRANSPORT_VPN；
+ * 3. `NetworkCapabilities.getTransportInfo()` 遇到 `VpnTransportInfo` → null；
+ * 4. `ConnectivityManager.getDefaultProxy()` → null；`android.net.Proxy.getDefaultHost/getDefaultPort` → null/-1；
+ * 5. `java.net.NetworkInterface`：`getNetworkInterfaces()` 过滤 tun/ppp/wg/ipsec 等前缀的 VPN 网卡，
+ *    `getByName(name)` 对 VPN 网卡名返回 null，绕过扫描 `tun0` / `ppp0` 的检测；
+ * 6. `System.getProperty("http.proxyHost"...)` 不再篡改（会破坏 OkHttp/WebView 真实联网导致白屏）。
  *
- * 修复后的策略：
- * 1. `NetworkCapabilities.hasTransport(TRANSPORT_VPN)` → false（不影响其它 transport）；
- * 2. `NetworkCapabilities.getTransportTypes()` 过滤掉 VPN 值；
- * 3. `NetworkCapabilities.getTransportInfo()`：仅当调用方不是网络栈内部类（Chromium/Cronet/TTNet/OkHttp/
- *    WebView/系统网络框架）时才把 VpnTransportInfo 伪装成 null，网络栈内部原样返回，避免 NPE/白屏；
- * 4. 代理检测：只 hook `ConnectivityManager.getDefaultProxy()` 和废弃的 `android.net.Proxy.getDefaultHost/
- *    getDefaultPort()`（正常无代理时本来就返回 null/-1，对网络栈安全）；不再篡改 `System.getProperty`，
- *    因为 OkHttp/WebView 的 ProxySelector 依赖它会破坏真实网络连接。
- *
- * 受 [HotConfig] 热加载开关 hideVpn 控制，只影响抖音进程内视图。
+ * 受 [HotConfig] 热加载开关 hideVpn 控制，仅影响抖音进程内视图。
  */
 object VpnHideHook {
     private const val TAG = "hide_vpn"
     private const val TRANSPORT_VPN = NetworkCapabilities.TRANSPORT_VPN // 4
+    private val VPN_IFACE_PREFIXES = listOf("tun", "ppp", "wg", "ipsec", "tap")
 
-    /** 这些包名属于网络栈内部，给它们返回伪造值可能破坏连接/导致白屏，直接放行原始结果。 */
-    private val NETWORK_STACK_PACKAGES = listOf(
-        "org.chromium",
-        "com.ttnet",
-        "com.ttnet.org.chromium",
-        "okhttp3",
-        "com.android.okhttp",
-        "com.android.org.conscrypt",
-        "com.android.internal",
-        "android.net.",
-        "android.webkit",
-        "com.bytedance.frameworks.baselib.network",
-        "com.bytedance.frameworks.baselib.netx",
-        "com.bytedance.retrofit2",
-    )
-
-    private fun isNetworkStackCaller(): Boolean {
-        val stack = runCatching { Thread.currentThread().stackTrace }.getOrNull() ?: return false
-        // 跳过前几帧（栈顶是 Xposed 与当前方法），只看调用链前 16 帧
-        val limit = minOf(stack.size, 18)
-        for (i in 0 until limit) {
-            val cn = stack[i].className ?: continue
-            for (pkg in NETWORK_STACK_PACKAGES) {
-                if (cn.startsWith(pkg)) return true
-            }
-        }
-        return false
+    private fun isVpnIfaceName(name: String?): Boolean {
+        if (name.isNullOrEmpty()) return false
+        val lower = name.lowercase()
+        // tunl0 是内核默认 IPIP 隧道接口，不代表 VPN，保留避免误伤
+        if (lower == "tunl0") return false
+        return VPN_IFACE_PREFIXES.any { lower.startsWith(it) }
     }
 
     fun install(classLoader: ClassLoader) {
         hookNetworkCapabilities(classLoader)
         hookDefaultProxy(classLoader)
+        hookNetworkInterfaces()
     }
 
     private fun hookNetworkCapabilities(classLoader: ClassLoader) {
@@ -67,19 +46,17 @@ object VpnHideHook {
             val nc = XposedHelpers.findClass("android.net.NetworkCapabilities", classLoader)
             val lastLog = AtomicLong(0)
 
-            // hasTransport(int)：VPN transport 一律返回 false（仅在非网络栈内部调用时）
             XposedBridge.hookAllMethods(nc, "hasTransport", object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (!HotConfig.current().hideVpn) return
                     val t = param.args.firstOrNull() as? Int ?: return
-                    if (t != TRANSPORT_VPN) return
-                    if (isNetworkStackCaller()) return
-                    param.result = false
-                    logOnce(lastLog, "hasTransport(VPN)=false")
+                    if (t == TRANSPORT_VPN) {
+                        param.result = false
+                        logOnce(lastLog, "hasTransport(VPN)=false")
+                    }
                 }
             })
 
-            // getTransportTypes()：过滤掉 TRANSPORT_VPN
             XposedBridge.hookAllMethods(nc, "getTransportTypes", object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     if (!HotConfig.current().hideVpn) return
@@ -90,16 +67,15 @@ object VpnHideHook {
                 }
             })
 
-            // getTransportInfo()：仅对非网络栈调用方隐藏 VpnTransportInfo，网络栈内部保留原值防止 NPE
             XposedBridge.hookAllMethods(nc, "getTransportInfo", object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     if (!HotConfig.current().hideVpn) return
                     val info = param.result ?: return
                     val name = info.javaClass.name
-                    if (!name.contains("Vpn", ignoreCase = true)) return
-                    if (isNetworkStackCaller()) return
-                    param.result = null
-                    logOnce(lastLog, "getTransportInfo hid $name")
+                    if (name.contains("Vpn", ignoreCase = true)) {
+                        param.result = null
+                        logOnce(lastLog, "getTransportInfo hid $name")
+                    }
                 }
             })
 
@@ -111,43 +87,73 @@ object VpnHideHook {
 
     private fun hookDefaultProxy(classLoader: ClassLoader) {
         val lastLog = AtomicLong(0)
-        // ConnectivityManager.getDefaultProxy()
         runCatching {
             val cm = XposedHelpers.findClass("android.net.ConnectivityManager", classLoader)
             XposedBridge.hookAllMethods(cm, "getDefaultProxy", object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (!HotConfig.current().hideVpn) return
-                    if (isNetworkStackCaller()) return
-                    if (param.result != null) {
-                        logOnce(lastLog, "getDefaultProxy -> null")
-                    }
                     param.result = null
+                    logOnce(lastLog, "getDefaultProxy -> null")
                 }
             })
             HookLog.i("$TAG: hook installed on ConnectivityManager.getDefaultProxy")
         }.onFailure { HookLog.e("$TAG: getDefaultProxy hook failed (non-fatal)", it) }
 
-        // android.net.Proxy.getDefaultHost() / getDefaultPort()
         runCatching {
             val proxy = XposedHelpers.findClassIfExists("android.net.Proxy", classLoader)
             if (proxy != null) {
                 XposedBridge.hookAllMethods(proxy, "getDefaultHost", object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!HotConfig.current().hideVpn) return
-                        if (isNetworkStackCaller()) return
-                        param.result = null
+                        if (HotConfig.current().hideVpn) param.result = null
                     }
                 })
                 XposedBridge.hookAllMethods(proxy, "getDefaultPort", object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!HotConfig.current().hideVpn) return
-                        if (isNetworkStackCaller()) return
-                        param.result = -1
+                        if (HotConfig.current().hideVpn) param.result = -1
                     }
                 })
                 HookLog.i("$TAG: hook installed on android.net.Proxy.{getDefaultHost,getDefaultPort}")
             }
         }.onFailure { HookLog.e("$TAG: android.net.Proxy hook failed (non-fatal)", it) }
+    }
+
+    /** 隐藏 tun0/ppp0 等 VPN 网卡，绕过网卡枚举检测。 */
+    private fun hookNetworkInterfaces() {
+        val lastLog = AtomicLong(0)
+        runCatching {
+            XposedBridge.hookAllMethods(NetworkInterface::class.java, "getNetworkInterfaces", object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().hideVpn) return
+                    val en = param.result as? java.util.Enumeration<*> ?: return
+                    val kept = ArrayList<NetworkInterface>()
+                    var removed = false
+                    while (en.hasMoreElements()) {
+                        val ni = en.nextElement() as? NetworkInterface ?: continue
+                        val n = runCatching { ni.name }.getOrNull()
+                        if (isVpnIfaceName(n)) {
+                            removed = true
+                        } else {
+                            kept.add(ni)
+                        }
+                    }
+                    if (removed) {
+                        param.result = Collections.enumeration(kept)
+                        logOnce(lastLog, "filtered VPN interfaces from getNetworkInterfaces")
+                    }
+                }
+            })
+            XposedBridge.hookAllMethods(NetworkInterface::class.java, "getByName", object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().hideVpn) return
+                    val name = param.args.firstOrNull() as? String ?: return
+                    if (isVpnIfaceName(name)) {
+                        param.result = null
+                        logOnce(lastLog, "getByName($name)=null")
+                    }
+                }
+            })
+            HookLog.i("$TAG: hooks installed on NetworkInterface.{getNetworkInterfaces,getByName}")
+        }.onFailure { HookLog.e("$TAG: NetworkInterface hook failed (non-fatal)", it) }
     }
 
     private fun logOnce(lastLog: AtomicLong, msg: String) {
