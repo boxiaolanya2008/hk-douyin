@@ -54,6 +54,11 @@ Updated: 2026-12-20
 
 - [x] Rewrote `docs/VIRAL_GUIDE.md` for high-tier growth targets (100k / 1M / 10M / 100M+ views): tier gates, seven-factor formula, five viral topic models, script/production standards, amplification ops (comment ops, homepage/series/live/DOU+, hot topics, matrix), high-traffic risk control, tier data benchmarks, replication SOP, 30-day sprint plan.
 
+## Round 12 (2026-12-21)
+
+- [x] Added `AccountRecoverProbeHook` (read-only interception probe for the "find/recover account" page): hooks bytedance-retrofit2 `SsHttpCall.getResponseWithInterceptorChain()` for account/recover-related URLs and logs request URL + nickname/mask-related JSON fields, hooks `WebView.loadUrl` to log candidate H5 page URLs. Build + 4/4 tests pass.
+- Note: base APK has no native candidate-list model/endpoint for this page; nickname masking is likely applied server-side (H5/dynamic page), so this probe gathers runtime evidence before any unmasking patch is possible.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.

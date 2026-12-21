@@ -72,6 +72,8 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
             .onFailure { HookLog.e("unlock_download: install failed", it) }
         runCatching { RecallTipHook.install(loader) }
             .onFailure { HookLog.e("recall_tip: install failed", it) }
+        runCatching { AccountRecoverProbeHook.install(loader) }
+            .onFailure { HookLog.e("account_probe: install failed", it) }
         HookLog.i("all hook groups processed")
     }
 
