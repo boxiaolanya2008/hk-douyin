@@ -68,6 +68,12 @@ Updated: 2026-12-20
 - [x] Added real-time Log Viewer: HookLog asynchronously pushes logs from Douyin process via ConfigProvider.pushLog to LogStore (ring buffer 500 lines); LogViewerActivity polls every 500 ms with pause/resume/clear, monospace cards, error highlighting. Added entry card in MainActivity.
 - [x] Added missing toggle for the account-recovery probe (enable_account_probe, default on, hot reload). Build + 4/4 tests pass.
 
+## Round 15 (2026-12-21)
+
+- [x] Fixed multi-process hook storm seen in logs: XposedInit now installs only in the main process (`lpparam.processName == com.ss.android.ugc.aweme`) and only once per process (AtomicBoolean), eliminating dozens of repeated full hook-install sequences from :push/:webview/other processes; logs much quieter.
+- [x] Fixed ScreenshotHook `NoSuchMethodError: PhoneWindow#setFlags(int,int)#exact` on Android 17: reflect over PhoneWindow class hierarchy, hook every declared setFlags(int,int)/addFlags(int) via XposedBridge.hookMethod.
+- Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
