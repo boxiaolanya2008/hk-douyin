@@ -59,49 +59,77 @@ object AccountRecoverProbeHook {
         return RECALL_URL_KEYS.any { lower.contains(it) }
     }
 
+    private class Capture(val url: String) {
+        val buffer = ByteArrayOutputStream()
+        var total = 0
+        var done = false
+    }
+
+    private val captures = java.util.Collections.synchronizedMap(java.util.WeakHashMap<Any, Capture>())
+
     /**
-     * 非破坏性截获 `recall/filter_user` 响应流：
-     * 包装 LX/1PHB(InputStream, SsCall) 与 LX/1PH6(InputStream, SsCall, BaseHttpRequestInfo) 构造参数里的 InputStream。
+     * 非破坏性截获 `recall/filter_user` 响应流（方式：记录流对象 → 监听 read 返回值，不替换/不消费原流）。
+     * - hook `BaseSsCall$1.LIZ()LX/1PHB;`：拿到返回的流对象与 Request URL，命中 recall 接口则登记；
+     * - hook `LX/1PHB` / `LX/1PH6` 的 `read([BII)I`：读取成功后把字节复制进缓冲，读到 -1（EOF）时打印完整 JSON。
      */
     private fun hookStreamTee(classLoader: ClassLoader) {
-        val targets = listOf(
-            "com.bytedance.frameworks.baselib.network.http.impl.LX/1PHB", // placeholder, real names below
-        )
+        try {
+            val bodyCls = XposedHelpers.findClass("com.bytedance.frameworks.baselib.network.http.impl.BaseSsCall$1", classLoader)
+            XposedHelpers.findAndHookMethod(bodyCls, "LIZ", object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().accountProbe) return
+                    try {
+                        val stream = param.result ?: return
+                        val request = runCatching { XposedHelpers.getObjectField(param.thisObject, "e") }.getOrNull() ?: return
+                        val url = extractUrl(request) ?: return
+                        if (!isRecallUrl(url)) return
+                        captures[stream] = Capture(url)
+                        logOnce("capture registered for ${url.take(140)}")
+                    } catch (t: Throwable) {
+                        HookLog.e("$TAG: register capture failed", t)
+                    }
+                }
+            })
+            HookLog.i("$TAG: capture register hook installed on BaseSsCall$1.LIZ")
+        } catch (t: Throwable) {
+            HookLog.e("$TAG: BaseSsCall$1.LIZ hook failed (non-fatal)", t)
+        }
+
         for (name in listOf("X.1PHB", "X.1PH6")) {
             try {
                 val clazz = XposedHelpers.findClass(name, classLoader)
-                XposedBridge.hookAllConstructors(clazz, object : XC_MethodHook() {
-                    override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!HotConfig.current().accountProbe) return
+                val cb = object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val stream = param.thisObject ?: return
+                        val cap = captures[stream] ?: return
+                        if (cap.done) return
                         try {
-                            var streamIdx = -1
-                            var callObj: Any? = null
-                            for (i in param.args.indices) {
-                                val a = param.args[i]
-                                if (a is InputStream && a !is TeeInputStream && streamIdx < 0) streamIdx = i
-                                if (a != null && a.javaClass.name.endsWith("SsCall")) callObj = a
+                            val ret = param.result as? Int ?: return
+                            val buf = param.args.firstOrNull { it is ByteArray } as? ByteArray
+                            if (ret > 0 && buf != null) {
+                                val off = (param.args.getOrNull(1) as? Int) ?: 0
+                                if (cap.total < MAX_TEE_BYTES) {
+                                    val n = minOf(ret, MAX_TEE_BYTES - cap.total, buf.size - off)
+                                    if (n > 0) {
+                                        cap.buffer.write(buf, off, n)
+                                        cap.total += n
+                                    }
+                                }
+                            } else if (ret == -1) {
+                                cap.done = true
+                                val body = String(cap.buffer.toByteArray(), Charsets.UTF_8)
+                                captures.remove(stream)
+                                logRaw("recall body len=${body.length} url=${cap.url.take(160)}")
+                                logRaw("recall body=${body.take(6000)}")
                             }
-                            if (streamIdx < 0 || callObj == null) return
-                            val request = runCatching { XposedHelpers.callMethod(callObj, "request") }.getOrNull()
-                            val url = extractUrl(request ?: return)
-                            if (!isRecallUrl(url)) return
-                            param.args[streamIdx] = TeeInputStream(
-                                param.args[streamIdx] as InputStream,
-                                url ?: "",
-                                onComplete = { body ->
-                                    logRaw("recall body len=${body.length} url=${url?.take(160)}")
-                                    logRaw("recall body=${body.take(6000)}")
-                                },
-                            )
-                            logOnce("tee installed on $name for ${url?.take(120)}")
-                        } catch (t: Throwable) {
-                            HookLog.e("$TAG: tee hook failed", t)
+                        } catch (_: Throwable) {
                         }
                     }
-                })
-                HookLog.i("$TAG: stream tee installed on $name constructors")
+                }
+                val count = XposedBridge.hookAllMethods(clazz, "read", cb).size
+                HookLog.i("$TAG: read tee installed on $name ($count read overloads)")
             } catch (t: Throwable) {
-                HookLog.e("$TAG: stream tee install failed for $name (non-fatal)", t)
+                HookLog.e("$TAG: read tee install failed for $name (non-fatal)", t)
             }
         }
     }
@@ -312,68 +340,5 @@ object AccountRecoverProbeHook {
         if (seenUrls.size > 200) seenUrls.clear()
         seenUrls[key] = now
         log(msg)
-    }
-}
-
-/**
- * 非破坏性 tee：抖音读取多少就同步复制多少，读完（EOF 或 close）后回调 [onComplete]。
- * 上限 [maxBytes]，超出后只透传不再缓存。
- */
-private class TeeInputStream(
-    src: InputStream,
-    private val url: String,
-    private val maxBytes: Int = 1024 * 1024,
-    private val onComplete: (String) -> Unit,
-) : FilterInputStream(src) {
-    private val buffer = ByteArrayOutputStream()
-    private var done = false
-    private var total = 0
-
-    private fun record(b: ByteArray, off: Int, len: Int) {
-        if (done || len <= 0) return
-        val can = maxBytes - total
-        if (can <= 0) return
-        val n = minOf(can, len)
-        buffer.write(b, off, n)
-        total += n
-    }
-
-    private fun finish() {
-        if (done) return
-        done = true
-        runCatching { onComplete(String(buffer.toByteArray(), Charsets.UTF_8)) }
-    }
-
-    override fun read(): Int {
-        val c = super.read()
-        if (c == -1) {
-            finish()
-            return -1
-        }
-        if (total < maxBytes) {
-            buffer.write(c)
-            total++
-        }
-        return c
-    }
-
-    override fun read(b: ByteArray): Int = read(b, 0, b.size)
-
-    override fun read(b: ByteArray, off: Int, len: Int): Int {
-        val n = super.read(b, off, len)
-        if (n == -1) {
-            finish()
-            return -1
-        }
-        record(b, off, n)
-        return n
-    }
-
-    override fun close() {
-        try {
-            finish()
-        } finally {
-            super.close()
-        }
     }
 }

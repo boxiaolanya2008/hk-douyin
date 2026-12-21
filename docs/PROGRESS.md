@@ -109,6 +109,10 @@ Updated: 2026-12-20
 - [x] From user's hook_logs(1).txt identified the recover-account page: H5 page (`browser.cn.js?bid=douyin_account_recover`) and API `https://aweme.snssdk.com/passport/user/recall/filter_user/?request_tag_from=h5...`; response body type `BaseSsCall$1` (streaming) was skipped to avoid white screen.
 - [x] Added non-destructive tee capture: hooks `X.1PHB.<init>(InputStream,SsCall)` / `X.1PH6.<init>(InputStream,SsCall,BaseHttpRequestInfo)`, wraps input stream with TeeInputStream for recall/filter_user URLs and logs full JSON body (`account_probe: recall body=...`) without consuming Douyin's stream. Build + 4/4 tests pass.
 
+## Round 24 (2026-12-21)
+
+- [x] Second log (hook_logs(2)) confirmed recover-account H5 URL (`account_rebind_auth_verify`), API `/passport/user/recall/filter_user/?request_tag_from=h5` and `/passport/safe/query_account/`; constructor-based tee produced no output, so switched to read-side capture: hook `BaseSsCall$1.LIZ()` to register the returned stream + request URL, hook `X.1PHB`/`X.1PH6` `read` overloads to copy bytes on success and log full JSON at EOF (-1). Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
