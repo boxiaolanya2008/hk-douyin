@@ -51,6 +51,7 @@ object AccountRecoverProbeHook {
                 "getResponseWithInterceptorChain",
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        if (!HotConfig.current().accountProbe) return
                         try {
                             val call = param.thisObject
                             val request = runCatching { XposedHelpers.callMethod(call, "request") }.getOrNull() ?: return
@@ -83,6 +84,7 @@ object AccountRecoverProbeHook {
                 String::class.java,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!HotConfig.current().accountProbe) return
                         val url = param.args[0] as? String ?: return
                         val lower = url.lowercase()
                         if (WEB_KEYWORDS.any { lower.contains(it) } ||

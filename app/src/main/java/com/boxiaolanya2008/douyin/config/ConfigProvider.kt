@@ -29,6 +29,7 @@ class ConfigProvider : ContentProvider() {
                     putBoolean(KEY_BLOCK_SPLASH, snap.blockSplash)
                     putBoolean(KEY_ALLOW_SCREENSHOT, snap.allowScreenshot)
                     putBoolean(KEY_UNLOCK_DOWNLOAD, snap.unlockDownload)
+                    putBoolean(KEY_ACCOUNT_PROBE, snap.accountProbe)
                 }
             }
 
@@ -57,7 +58,32 @@ class ConfigProvider : ContentProvider() {
                     if (b.containsKey(KEY_UNLOCK_DOWNLOAD)) {
                         ModuleConfig.setFlag(ctx, KEY_UNLOCK_DOWNLOAD, b.getBoolean(KEY_UNLOCK_DOWNLOAD))
                     }
+                    if (b.containsKey(KEY_ACCOUNT_PROBE)) {
+                        ModuleConfig.setFlag(ctx, KEY_ACCOUNT_PROBE, b.getBoolean(KEY_ACCOUNT_PROBE))
+                    }
                 }
+                Bundle().apply { putBoolean(KEY_OK, true) }
+            }
+
+            METHOD_PUSH_LOG -> {
+                val ctx = context ?: return null
+                val caller = callingPackage
+                if (caller != null && caller != FEED_SOURCE_PACKAGE && caller != ctx.packageName) {
+                    return Bundle().apply { putBoolean(KEY_OK, false) }
+                }
+                val line = extras?.getString(EXTRA_LOG_LINE)
+                if (line != null) LogStore.add(ctx, line)
+                Bundle().apply { putBoolean(KEY_OK, line != null) }
+            }
+
+            METHOD_GET_LOGS -> {
+                val ctx = context ?: return null
+                Bundle().apply { putStringArrayList(EXTRA_LOG_LINES, ArrayList(LogStore.list(ctx))) }
+            }
+
+            METHOD_CLEAR_LOGS -> {
+                val ctx = context ?: return null
+                LogStore.clear(ctx)
                 Bundle().apply { putBoolean(KEY_OK, true) }
             }
 
@@ -95,6 +121,13 @@ class ConfigProvider : ContentProvider() {
         const val KEY_BLOCK_SPLASH = ModuleConfig.KEY_BLOCK_SPLASH
         const val KEY_ALLOW_SCREENSHOT = ModuleConfig.KEY_ALLOW_SCREENSHOT
         const val KEY_UNLOCK_DOWNLOAD = ModuleConfig.KEY_UNLOCK_DOWNLOAD
+        const val KEY_ACCOUNT_PROBE = ModuleConfig.KEY_ACCOUNT_PROBE
+        const val METHOD_PUSH_LOG = "pushLog"
+        const val METHOD_GET_LOGS = "getLogs"
+        const val METHOD_CLEAR_LOGS = "clearLogs"
+        const val EXTRA_LOG_LINE = "line"
+        const val EXTRA_LOG_LINES = "lines"
+        const val FEED_SOURCE_PACKAGE = "com.ss.android.ugc.aweme"
         const val KEY_OK = "ok"
     }
 }

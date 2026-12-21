@@ -55,7 +55,7 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
             "hooks installing on ${lpparam.packageName} v${pkgInfo?.versionName}(${pkgInfo?.longVersionCode}) " +
                 "(hot reload enabled, ttl=400ms): noWatermark=${cfg.noWatermark} antiRecall=${cfg.antiRecall} " +
                 "blockAds=${cfg.blockAds} blockSplash=${cfg.blockSplash} allowScreenshot=${cfg.allowScreenshot} " +
-                "unlockDownload=${cfg.unlockDownload}"
+                "unlockDownload=${cfg.unlockDownload} accountProbe=${cfg.accountProbe}"
         )
 
         runCatching { NoWatermarkHook.install(loader) }

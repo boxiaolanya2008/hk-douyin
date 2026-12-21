@@ -64,7 +64,8 @@ object HotConfig {
                         "blockAds ${old.blockAds}->${loaded.blockAds}, " +
                         "blockSplash ${old.blockSplash}->${loaded.blockSplash}, " +
                         "allowScreenshot ${old.allowScreenshot}->${loaded.allowScreenshot}, " +
-                        "unlockDownload ${old.unlockDownload}->${loaded.unlockDownload}"
+                        "unlockDownload ${old.unlockDownload}->${loaded.unlockDownload}, " +
+                    "accountProbe ${old.accountProbe}->${loaded.accountProbe}"
                 )
             }
         } catch (_: Throwable) {

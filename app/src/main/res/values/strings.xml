@@ -13,6 +13,16 @@
     <string name="feature_allow_screenshot_desc">Removes FLAG_SECURE from Douyin windows so protected pages can be captured or recorded.</string>
     <string name="feature_unlock_download_title">Unlock download (all: AI / restricted / Blue-V / enterprise / public figures)</string>
     <string name="feature_unlock_download_desc">One switch unlocks every download restriction: AI-generated videos, author-disabled downloads, link-only restricted videos, and Blue-V / enterprise / public-figure accounts.</string>
+    <string name="feature_account_probe_title">Account recovery probe</string>
+    <string name="feature_account_probe_desc">Read-only diagnostic hook for the recover-account page: logs related network URLs, nickname/mask JSON fields and WebView URLs to the Log Viewer.</string>
+    <string name="open_log_viewer">Open Log Viewer (real-time)</string>
+    <string name="back">Back</string>
+    <string name="clear">Clear</string>
+    <string name="log_viewer_title">Logs</string>
+    <string name="log_viewer_empty">No logs yet. Open Douyin and trigger a feature, logs appear here within about 1 second.</string>
+    <string name="log_viewer_count">%1$d lines · refresh every 500ms</string>
+    <string name="log_viewer_pause">Pause</string>
+    <string name="log_viewer_resume">Resume</string>
     <string name="info_title">About</string>
     <string name="info_target">Target app: Douyin %1$s (%2$d)</string>
     <string name="info_module_version">Module version: %1$s</string>

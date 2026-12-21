@@ -23,6 +23,7 @@ class ConfigUnitTest {
         assertTrue(d.blockSplash)
         assertTrue(d.allowScreenshot)
         assertTrue(d.unlockDownload)
+        assertTrue(d.accountProbe)
     }
 
     @Test
@@ -33,6 +34,7 @@ class ConfigUnitTest {
         assertEquals(ModuleConfig.KEY_BLOCK_SPLASH, ConfigProvider.KEY_BLOCK_SPLASH)
         assertEquals(ModuleConfig.KEY_ALLOW_SCREENSHOT, ConfigProvider.KEY_ALLOW_SCREENSHOT)
         assertEquals(ModuleConfig.KEY_UNLOCK_DOWNLOAD, ConfigProvider.KEY_UNLOCK_DOWNLOAD)
+        assertEquals(ModuleConfig.KEY_ACCOUNT_PROBE, ConfigProvider.KEY_ACCOUNT_PROBE)
     }
 
     @Test

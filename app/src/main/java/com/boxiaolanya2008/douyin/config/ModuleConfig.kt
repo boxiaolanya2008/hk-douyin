@@ -24,6 +24,8 @@ object ModuleConfig {
 
     /** 解除下载限制（一次性解锁全部：AI 视频、作者关闭下载、仅复制链接、蓝V/企业号/知名人士、普通作者）。 */
     const val KEY_UNLOCK_DOWNLOAD = "enable_unlock_download"
+    /** 账号找回页面拦截探针（只读诊断日志）。 */
+    const val KEY_ACCOUNT_PROBE = "enable_account_probe"
 
     /** 对外暴露的配置快照，字段名与 Bundle key 保持一致。 */
     data class Snapshot(
@@ -33,6 +35,7 @@ object ModuleConfig {
         val blockSplash: Boolean,
         val allowScreenshot: Boolean,
         val unlockDownload: Boolean,
+        val accountProbe: Boolean,
     )
 
     /** 默认全部开启。 */
@@ -43,6 +46,7 @@ object ModuleConfig {
         blockSplash = true,
         allowScreenshot = true,
         unlockDownload = true,
+        accountProbe = true,
     )
 
     fun prefs(context: Context): SharedPreferences =
@@ -57,6 +61,7 @@ object ModuleConfig {
             blockSplash = p.getBoolean(KEY_BLOCK_SPLASH, DEFAULTS.blockSplash),
             allowScreenshot = p.getBoolean(KEY_ALLOW_SCREENSHOT, DEFAULTS.allowScreenshot),
             unlockDownload = p.getBoolean(KEY_UNLOCK_DOWNLOAD, DEFAULTS.unlockDownload),
+            accountProbe = p.getBoolean(KEY_ACCOUNT_PROBE, DEFAULTS.accountProbe),
         )
     }
 

@@ -31,6 +31,9 @@ object RemoteConfig {
                 unlockDownload = bundle.getBoolean(
                     ConfigProvider.KEY_UNLOCK_DOWNLOAD, ModuleConfig.DEFAULTS.unlockDownload
                 ),
+                accountProbe = bundle.getBoolean(
+                    ConfigProvider.KEY_ACCOUNT_PROBE, ModuleConfig.DEFAULTS.accountProbe
+                ),
             )
         } catch (_: Throwable) {
             null

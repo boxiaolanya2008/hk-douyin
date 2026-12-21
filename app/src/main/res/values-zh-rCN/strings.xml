@@ -13,6 +13,16 @@
     <string name="feature_allow_screenshot_desc">移除抖音窗口的 FLAG_SECURE 限制，受保护页面也能正常截屏和录屏。</string>
     <string name="feature_unlock_download_title">解除下载限制（全部：AI视频 / 限制作品 / 下载侧蓝V / 企业号 / 知名人士）</string>
     <string name="feature_unlock_download_desc">一个开关解锁全部下载限制：AI 生成视频、作者关闭下载、只给链接的受限作品，以及蓝V / 企业号 / 知名人士账号的作品。</string>
+    <string name="feature_account_probe_title">账号找回页面探针</string>
+    <string name="feature_account_probe_desc">只读诊断 hook：拦截找回账号相关网络 URL、昵称/脱敏字段与 WebView 地址并输出到日志界面。</string>
+    <string name="open_log_viewer">打开日志界面（实时）</string>
+    <string name="back">返回</string>
+    <string name="clear">清空</string>
+    <string name="log_viewer_title">日志</string>
+    <string name="log_viewer_empty">还没有日志。打开抖音触发一次功能后，约 1 秒内会显示在这里。</string>
+    <string name="log_viewer_count">共 %1$d 行 · 每 500ms 自动刷新</string>
+    <string name="log_viewer_pause">暂停</string>
+    <string name="log_viewer_resume">继续</string>
     <string name="info_title">关于</string>
     <string name="info_target">目标应用：抖音 %1$s (%2$d)</string>
     <string name="info_module_version">模块版本：%1$s</string>

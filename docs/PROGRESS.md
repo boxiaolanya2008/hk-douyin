@@ -63,6 +63,11 @@ Updated: 2026-12-20
 
 - [x] Fixed profile-page jank: `HotConfig.current()` no longer performs synchronous Provider IPC on the calling thread (moved to a background `hk-config-poller` daemon thread, 800 ms interval, volatile snapshot read in hooks); cached reflected `Field` lookups in `NoWatermarkHook`; sampled reflection logging in `AdBlockHook`. Build + 4/4 tests pass.
 
+## Round 14 (2026-12-21)
+
+- [x] Added real-time Log Viewer: HookLog asynchronously pushes logs from Douyin process via ConfigProvider.pushLog to LogStore (ring buffer 500 lines); LogViewerActivity polls every 500 ms with pause/resume/clear, monospace cards, error highlighting. Added entry card in MainActivity.
+- [x] Added missing toggle for the account-recovery probe (enable_account_probe, default on, hot reload). Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
