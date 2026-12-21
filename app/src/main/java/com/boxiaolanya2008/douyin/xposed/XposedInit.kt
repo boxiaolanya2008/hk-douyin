@@ -29,9 +29,7 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         if (lpparam.packageName != TARGET_PACKAGE) return
-        // 只在抖音主进程生效；子进程直接跳过，不安装任何 hook。
-        val proc = lpparam.processName
-        if (!proc.isNullOrEmpty() && proc != TARGET_PACKAGE) return
+        // 主进程安装全部 hook；子进程只安装轻量的账号找回探针（找回账号的 WebView 可能在子进程中渲染）。
 
         XposedHelpers.findAndHookMethod(
             Application::class.java,
@@ -46,6 +44,18 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
     }
 
     private fun installHooks(lpparam: XC_LoadPackage.LoadPackageParam, context: Context?) {
+        val isMainProcess = lpparam.processName.isNullOrEmpty() || lpparam.processName == TARGET_PACKAGE
+        if (!isMainProcess) {
+            // 子进程：不安装任何主功能 hook，只装账号找回探针（若开关开启），避免重复 hook 造成卡顿。
+            if (!probeInstalled.compareAndSet(false, true)) return
+            val ctx2 = context ?: return
+            HotConfig.init(ctx2)
+            if (HotConfig.current().accountProbe) {
+                runCatching { AccountRecoverProbeHook.install(lpparam.classLoader) }
+                    .onFailure { HookLog.e("account_probe: subprocess install failed", it) }
+            }
+            return
+        }
         if (!installed.compareAndSet(false, true)) return
         val ctx = context ?: runCatching {
             XposedHelpers.callStaticMethod(
@@ -90,5 +100,6 @@ class XposedInit : IXposedHookZygoteInit, IXposedHookLoadPackage {
     companion object {
         const val TARGET_PACKAGE = "com.ss.android.ugc.aweme"
         private val installed = AtomicBoolean(false)
+        private val probeInstalled = AtomicBoolean(false)
     }
 }

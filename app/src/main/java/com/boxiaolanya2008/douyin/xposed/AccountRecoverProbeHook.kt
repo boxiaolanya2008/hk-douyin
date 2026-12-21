@@ -1,46 +1,50 @@
 package com.boxiaolanya2008.douyin.xposed
 
+import android.net.Uri
 import android.webkit.WebView
 import de.robv.android.xposed.XC_MethodHook
+import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * “找回账号”昵称显示不全问题的拦截探针（诊断用）。
+ * “找回账号”昵称显示不全问题的拦截探针（只读诊断用）。
  *
- * 背景：40.7.0 base APK 里没有找到“按手机号/实名找回账号并列出候选昵称”的原生接口模型，
- * 该页面很可能是服务端下发的 H5/Lynx 页面，或位于动态插件中；昵称是否完整取决于服务端响应。
- * 本探针只做只读观测，不修改任何请求/响应：
+ * 第一轮只在 `SsHttpCall` 和 `WebView.loadUrl(String)` 上加了关键词过滤，真机反馈“抓不到”：
+ * 说明该页面可能走 TTWebView / BulletContainer / Lynx 容器或非 recall 关键词接口。
+ * 本版本扩大观测面（仍然只读、不修改任何请求/响应，受开关 accountProbe 热加载控制）：
  *
- * 1. 网络层（bytedance-retrofit2）：拦截 `SsHttpCall.getResponseWithInterceptorChain()`，
- *    对 URL 含 recover / find_account / retrieve_account / account/find 等关键词的响应打印 URL 与
- *    JSON 中与昵称/脱敏相关的字段片段，用于确认响应里是否带完整昵称、还是只有脱敏后的值。
- * 2. WebView 层：拦截 `WebView.loadUrl(String)`，打印含 recover / find_account / retrieve_account /
- *    账号找回 相关关键词的页面 URL，用于确认该功能是不是 H5 页面以及页面地址。
+ * 1. 网络层（bytedance-retrofit2 SsHttpCall）：URL 含 account / passport / login / recover /
+ *    retrieve / find / uid / register 等关键词时打印 URL；JSON 中含 nick / mask 字段时打印字段值。
+ * 2. WebView：hook `android.webkit.WebView` 的全部 `loadUrl` 重载与 `loadDataWithBaseURL`，
+ *    打印所有加载的 URL（限流：相同 URL 10 秒内只打印一次）。
+ * 3. 容器层：hook `BulletContainerView.loadUri(Uri,...)` 与 `LynxView.renderTemplateWithBaseUrl(...)`
+ *    打印页面 schema / 模板地址，覆盖找回账号若是 Lynx/Bullet 页面的情况。
  *
- * 观察结果通过 HookLog（logcat TAG=HkDouyin）输出，例如：
- *   adb logcat -s HkDouyin | grep account_probe
+ * 日志关键字：`account_probe`（logcat TAG=HkDouyin / LSPosed 日志 / 模块内日志界面）。
  */
 object AccountRecoverProbeHook {
     private const val TAG = "account_probe"
     private const val SS_HTTP_CALL = "com.bytedance.retrofit2.SsHttpCall"
     private const val MAX_BODY_BYTES = 512 * 1024
-    private val URL_KEYWORDS = listOf(
-        "recover", "find_account", "findaccount", "retrieve_account",
-        "account/find", "account_recover", "user/recover", "search_account", "account/search",
+    private val NET_KEYWORDS = listOf(
+        "account", "passport", "login", "recover", "retrieve", "find",
+        "uid", "register", "user/search", "search/user", "user/info",
     )
-    private val WEB_KEYWORDS = listOf(
-        "recover", "find_account", "findaccount", "retrieve_account", "account/find",
+    private val NICK_KEYS = listOf(
+        "nick", "nickname", "nick_name", "unique_id", "uniqueid", "short_id", "remark_name",
+        "mask", "is_masked", "mobile", "phone",
     )
-    private val NICK_KEYS = listOf("nick", "nickname", "nick_name", "unique_id", "uniqueid", "short_id", "remark_name")
 
-    private val lastLog = AtomicLong(0)
+    private val lastLog = java.util.concurrent.atomic.AtomicLong(0)
+    private val seenUrls = ConcurrentHashMap<String, Long>()
 
     fun install(classLoader: ClassLoader) {
         hookNetwork(classLoader)
         hookWebView(classLoader)
+        hookContainer(classLoader)
     }
 
     private fun hookNetwork(classLoader: ClassLoader) {
@@ -57,12 +61,13 @@ object AccountRecoverProbeHook {
                             val request = runCatching { XposedHelpers.callMethod(call, "request") }.getOrNull() ?: return
                             val url = extractUrl(request) ?: return
                             val lower = url.lowercase()
-                            if (URL_KEYWORDS.none { lower.contains(it) }) return
+                            if (NET_KEYWORDS.none { lower.contains(it) }) return
+                            logOnce("net url=${url.take(420)}")
                             val response = param.result ?: return
                             val body = readBody(response)
-                            log("net url=${url.take(400)} bodyLen=${body?.length ?: 0}")
                             if (!body.isNullOrEmpty()) {
-                                logNickFields(url, body)
+                                log("net bodyLen=${body.length} url=${url.take(160)}")
+                                logNickFields(body)
                             }
                         } catch (t: Throwable) {
                             HookLog.e("$TAG: network probe failed", t)
@@ -78,26 +83,68 @@ object AccountRecoverProbeHook {
 
     private fun hookWebView(classLoader: ClassLoader) {
         try {
-            XposedHelpers.findAndHookMethod(
-                WebView::class.java,
-                "loadUrl",
-                String::class.java,
-                object : XC_MethodHook() {
-                    override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!HotConfig.current().accountProbe) return
-                        val url = param.args[0] as? String ?: return
-                        val lower = url.lowercase()
-                        if (WEB_KEYWORDS.any { lower.contains(it) } ||
-                            url.contains("找回") || url.contains("recover")
-                        ) {
-                            log("webview loadUrl=${url.take(500)}")
-                        }
-                    }
+            val cb = object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().accountProbe) return
+                    val url = param.args.firstOrNull { it is String } as? String ?: return
+                    if (!url.startsWith("http") && !url.contains("://")) return
+                    logOnce("webview url=${url.take(500)}")
                 }
-            )
-            HookLog.i("$TAG: webview probe installed on WebView.loadUrl")
+            }
+            // 所有 loadUrl 重载（String / String+Map）与 loadDataWithBaseURL
+            val count = XposedBridge.hookAllMethods(WebView::class.java, "loadUrl", cb).size
+            XposedBridge.hookAllMethods(WebView::class.java, "loadDataWithBaseURL", object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().accountProbe) return
+                    val base = param.args.firstOrNull { it is String } as? String
+                    logOnce("webview loadData baseUrl=${base?.take(400)}")
+                }
+            })
+            HookLog.i("$TAG: webview probe installed on WebView.loadUrl ($count overloads) + loadDataWithBaseURL")
         } catch (t: Throwable) {
             HookLog.e("$TAG: webview probe install failed (non-fatal)", t)
+        }
+    }
+
+    /** Bullet / Lynx 容器：打印被加载的 schema / 模板 URL。 */
+    private fun hookContainer(classLoader: ClassLoader) {
+        // BulletContainerView.loadUri(Uri, Bundle, BulletContext, ContextProviderFactory, IBulletLifeCycle)
+        try {
+            val clazz = XposedHelpers.findClass("com.bytedance.ies.bullet.ui.common.BulletContainerView", classLoader)
+            XposedBridge.hookAllMethods(clazz, "loadUri", object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().accountProbe) return
+                    val uri = param.args.firstOrNull { it is Uri } as? Uri ?: return
+                    logOnce("bullet loadUri=${uri.toString().take(500)}")
+                }
+            })
+            HookLog.i("$TAG: bullet container probe installed on BulletContainerView.loadUri")
+        } catch (t: Throwable) {
+            HookLog.e("$TAG: bullet probe install failed (non-fatal)", t)
+        }
+
+        // LynxView.renderTemplateWithBaseUrl(...) / loadTemplate(LynxLoadMeta)
+        try {
+            val lynx = XposedHelpers.findClass("com.lynx.tasm.LynxView", classLoader)
+            val count = XposedBridge.hookAllMethods(lynx, "renderTemplateWithBaseUrl", object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().accountProbe) return
+                    val url = param.args.firstOrNull { it is String && (it.contains("://") || it.contains("/")) } as? String
+                    logOnce("lynx renderTemplateWithBaseUrl url=${url?.take(500)}")
+                }
+            }).size
+            XposedBridge.hookAllMethods(lynx, "loadTemplate", object : XC_MethodHook() {
+                override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (!HotConfig.current().accountProbe) return
+                    val meta = param.args.firstOrNull() ?: return
+                    val url = runCatching { XposedHelpers.callMethod(meta, "getUrl") as? String }.getOrNull()
+                        ?: runCatching { XposedHelpers.callMethod(meta, "getTemplateUrl") as? String }.getOrNull()
+                    if (url != null) logOnce("lynx loadTemplate url=${url.take(500)}")
+                }
+            })
+            HookLog.i("$TAG: lynx probe installed (renderTemplateWithBaseUrl overloads=$count, loadTemplate)")
+        } catch (t: Throwable) {
+            HookLog.e("$TAG: lynx probe install failed (non-fatal)", t)
         }
     }
 
@@ -135,17 +182,27 @@ object AccountRecoverProbeHook {
         }.getOrNull()
     }
 
-    /** 从响应 JSON 中挑出昵称/脱敏相关字段片段打印（只读）。 */
-    private fun logNickFields(url: String, body: String) {
+    /** 从响应 JSON 中递归提取昵称/脱敏相关字段（最多 4 层、前 20 个对象）。 */
+    private fun logNickFields(body: String) {
         try {
-            val root = org.json.JSONObject(body)
-            extractNickSnippets(root, 0)
+            val trimmed = body.trim()
+            if (trimmed.startsWith("[")) {
+                val arr = org.json.JSONArray(trimmed)
+                for (i in 0 until minOf(arr.length(), 20)) {
+                    val item = arr.opt(i)
+                    if (item is org.json.JSONObject) extractNickSnippets(item, 0)
+                }
+            } else {
+                extractNickSnippets(org.json.JSONObject(trimmed), 0)
+            }
         } catch (_: Throwable) {
-            // 非 JSON 或不含对象：打印含 nick/mask 字样的片段
             val lower = body.lowercase()
-            if (lower.contains("nick") || lower.contains("mask")) {
-                val i = lower.indexOf("nick").let { if (it >= 0) it else lower.indexOf("mask") }
-                if (i >= 0) log("bodySnippet=${body.substring(maxOf(0, i - 80), minOf(body.length, i + 240))}")
+            for (key in listOf("nick", "mask", "unique_id", "short_id")) {
+                val i = lower.indexOf(key)
+                if (i >= 0) {
+                    log("bodySnippet[$key]=${body.substring(maxOf(0, i - 60), minOf(body.length, i + 200))}")
+                    break
+                }
             }
         }
     }
@@ -157,8 +214,8 @@ object AccountRecoverProbeHook {
             val k = keys.next()
             val v = obj.opt(k)
             val kl = k.lowercase()
-            if (kl.contains("nick") || kl.contains("mask") || kl.contains("unique_id") || kl.contains("short_id")) {
-                val s = v?.toString()?.take(120) ?: "null"
+            if (NICK_KEYS.any { kl == it || kl.contains(it) }) {
+                val s = v?.toString()?.take(140) ?: "null"
                 log("field $k=$s")
             }
             when (v) {
@@ -175,8 +232,19 @@ object AccountRecoverProbeHook {
 
     private fun log(msg: String) {
         val now = System.currentTimeMillis()
-        if (now - lastLog.get() < 300) return
+        if (now - lastLog.get() < 250) return
         lastLog.set(now)
         HookLog.i("$TAG: $msg")
+    }
+
+    /** 相同 URL 10 秒内只打印一次，避免刷屏。 */
+    private fun logOnce(msg: String) {
+        val key = msg.take(120)
+        val now = System.currentTimeMillis()
+        val prev = seenUrls[key]
+        if (prev != null && now - prev < 10_000) return
+        if (seenUrls.size > 200) seenUrls.clear()
+        seenUrls[key] = now
+        log(msg)
     }
 }
