@@ -46,6 +46,12 @@
         </activity>
 
         <activity
+            android:name=".ProxyToolActivity"
+            android:exported="false"
+            android:label="@string/proxy_tool_title"
+            android:theme="@style/Theme.Hk抖音" />
+
+        <activity
             android:name=".LogViewerActivity"
             android:exported="false"
             android:label="@string/log_viewer_title"

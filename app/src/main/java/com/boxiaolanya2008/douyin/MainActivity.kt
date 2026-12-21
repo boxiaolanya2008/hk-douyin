@@ -155,6 +155,7 @@ private fun SettingsScreen() {
                     ModuleConfig.setFlag(context, ModuleConfig.KEY_HIDE_VPN, it)
                 },
             )
+            OpenProxyToolCard()
             OpenLogViewerCard()
             InfoCard()
             Spacer(Modifier.height(8.dp))
@@ -250,6 +251,30 @@ private fun OpenLogViewerCard() {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OpenProxyToolCard() {
+    val context = LocalContext.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        onClick = { context.startActivity(Intent(context, ProxyToolActivity::class.java)) },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.open_proxy_tool),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
     }

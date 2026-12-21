@@ -94,6 +94,10 @@ Updated: 2026-12-20
 
 - [x] Added PC capture scripts `tools/capture/douyin_capture.py` + `capture.cmd` + `docs/CAPTURE.md`: device-side root tcpdump via adb (no VPN/proxy -> undetectable), checks device/root/tcpdump/module/VPN interfaces, optional `--logcat`, `--filter`, `--duration`, `--open` (Wireshark), pulls pcap to `captures/`. Smoke-tested on connected device: captured 1.45 MB pcap in 4 s and pulled successfully.
 
+## Round 21 (2026-12-21)
+
+- [x] Added in-app Root System Proxy tool (`ProxyToolActivity` + settings entry card): set/clear Android global `http_proxy` via `su -c settings put/delete global http_proxy`, shows root uid + current proxy value, host/port inputs, anti-detection checklist showing hide-vpn switch state. Used with VpnHideHook (stack-filtered) to test whether system-proxy capture can bypass Douyin detection. Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
