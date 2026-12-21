@@ -86,6 +86,10 @@ Updated: 2026-12-20
 
 - [x] Fixed recover-account white screen risk: AccountRecoverProbeHook.readBody now only reads repeatable in-memory body types (TypedByteArray/TypedString) and skips streaming/other TypedInput implementations, avoiding consuming the response stream before Douyin's converter parses it (broadened probe keywords — account/login/uid — could match login/account APIs and break their responses). Build + 4/4 tests pass.
 
+## Round 19 (2026-12-21)
+
+- [x] VpnHideHook reworked to fix white screen: removed System.getProperty proxy-props hook; getTransportInfo()/hasTransport()/getDefaultProxy()/android.net.Proxy hooks now skip callers inside the network stack (Chromium/Cronet/TTNet/OkHttp/WebView/system networking) via stack-frame filter, so TTNet/WebView keep real transport info and don't NPE or lose connectivity, while app-level VPN/proxy detection still sees no VPN/no proxy. Build + 4/4 tests pass.
+
 ## In progress / pending
 
 - [x] Round 2 features implemented: hot reload (`HotConfig`, 400ms TTL), image watermark-free hook, DB-level background anti-recall (`V2`/`e0` ext sanitize + `GlobalMsgObserver` skip), splash ad skip, FLAG_SECURE removal; UI + en/zh strings + unit tests updated; build + 4/4 tests pass.
